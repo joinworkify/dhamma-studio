@@ -11,6 +11,8 @@ Dhamma Studio helps users prepare caption timelines, automatically match backgro
 - Upload background image folders
 - CLIP-based semantic image matching
 - Edit, update, and delete caption segments
+- Per-segment or all-segment text size (e.g. a bigger opening title)
+- Save work as a draft and continue later (Drafts, Ctrl+S / ⌘S)
 - Preview captions and images
 - YouTube Landscape (`16:9`)
 - Mobile Shorts (`9:16`)
