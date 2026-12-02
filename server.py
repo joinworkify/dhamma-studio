@@ -84,10 +84,12 @@ IMAGES_DIR = UPLOAD_DIR / "images"
 STATIC_DIR = BASE_DIR / "static"
 FONTS_DIR = BASE_DIR / "fonts"
 OUTPUT_DIR = APP_DATA_DIR / "output_renders"
+DRAFTS_DIR = APP_DATA_DIR / "drafts"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 IMAGE_URL_PREFIX = "/api/get_image/"
@@ -105,7 +107,8 @@ SESSION = {
     "last_video": "",
     "cached_images": [],
     "image_embeddings": None,
-    "current_mode": "excel"
+    "current_mode": "excel",
+    "draft_id": ""  # draft this work was saved to or opened from
 }
 
 
@@ -622,6 +625,7 @@ async def upload_excel_sync(
 
         SESSION["rows"] = rows
         SESSION["available_languages"] = languages
+        SESSION["draft_id"] = ""  # new audio + Excel is a new project
         auto_match_all_images()
         set_progress("Data ready.", 100)
 
@@ -900,6 +904,183 @@ async def save_video():
         pass
 
     return {"success": True, "path": str(dest)}
+
+
+# ---- Drafts: save unfinished work and pick it up later ----
+# A draft folder holds its own copy of the audio, Excel, logo and pictures, plus draft.json
+# with the segments and the editor settings, so it still opens after the uploads change.
+
+def _draft_dir(draft_id: str) -> Optional[Path]:
+    safe = Path(str(draft_id or "")).name
+    if not safe or safe != draft_id:
+        return None
+    path = DRAFTS_DIR / safe
+    return path if path.is_dir() else None
+
+
+def _adopt_file(src: str, dest_dir: Path) -> str:
+    """Copy a session file into the draft once; later saves reuse the copy."""
+    if not src or not os.path.exists(src):
+        return ""
+    src_p = Path(src)
+    if src_p.parent == dest_dir:
+        return str(src_p)
+    dest = dest_dir / src_p.name
+    shutil.copy2(src_p, dest)
+    return str(dest)
+
+
+def _draft_summary(path: Path) -> Optional[Dict[str, Any]]:
+    try:
+        meta = json.loads((path / "draft.json").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return {
+        "id": path.name,
+        "name": meta.get("name") or "Untitled draft",
+        "saved_at": meta.get("saved_at", ""),
+        "segments": len(meta.get("rows") or []),
+        "format": (meta.get("settings") or {}).get("format", "landscape"),
+    }
+
+
+@app.get("/api/drafts")
+async def list_drafts():
+    drafts = [d for d in (_draft_summary(p) for p in DRAFTS_DIR.iterdir() if p.is_dir()) if d]
+    drafts.sort(key=lambda d: d["saved_at"], reverse=True)
+    return {"success": True, "drafts": drafts, "current": SESSION["draft_id"]}
+
+
+@app.post("/api/save_draft")
+async def save_draft(payload: Dict[str, Any]):
+    if SESSION["is_rendering"]:
+        return JSONResponse({"success": False, "error": "Wait for the render to finish, then save."}, status_code=409)
+    rows = payload.get("rows")
+    if isinstance(rows, list) and rows:
+        SESSION["rows"] = rows
+    if not SESSION["rows"] or not SESSION["audio_path"]:
+        return JSONResponse({"success": False, "error": "Load audio and Excel before saving a draft."}, status_code=400)
+
+    draft_id = SESSION["draft_id"] if _draft_dir(SESSION["draft_id"]) else ""
+    if payload.get("as_new") or not draft_id:
+        draft_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+    target = DRAFTS_DIR / draft_id
+    assets = target / "assets"
+    pictures = target / "images"
+    assets.mkdir(parents=True, exist_ok=True)
+
+    try:
+        SESSION["audio_path"] = _adopt_file(SESSION["audio_path"], assets)
+        SESSION["excel_path"] = _adopt_file(SESSION["excel_path"], assets)
+        SESSION["logo_path"] = _adopt_file(SESSION["logo_path"], assets)
+
+        media = Path(SESSION["media_dir"]) if SESSION["media_dir"] else None
+        if media and media.is_dir() and media != pictures:
+            tmp = target / "images.tmp"
+            shutil.rmtree(tmp, ignore_errors=True)
+            shutil.copytree(media, tmp)
+            shutil.rmtree(pictures, ignore_errors=True)
+            tmp.rename(pictures)
+            if media.parent == IMAGES_DIR:
+                shutil.rmtree(media, ignore_errors=True)
+            SESSION["media_dir"] = str(pictures)
+
+        name = str(payload.get("name") or "").strip()[:120]
+        if not name:
+            prev = _draft_summary(target)
+            name = (prev or {}).get("name") or Path(SESSION["audio_path"]).stem or "Untitled draft"
+        meta = {
+            "version": 1,
+            "name": name,
+            "saved_at": datetime.datetime.now().isoformat(timespec="seconds"),
+            "rows": SESSION["rows"],
+            "languages": SESSION["available_languages"],
+            "files": {k: Path(SESSION[k]).name if SESSION[k] else "" for k in ("audio_path", "excel_path", "logo_path")},
+            "settings": payload.get("settings") or {},
+        }
+        tmp_json = target / "draft.json.tmp"
+        tmp_json.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp_json, target / "draft.json")
+    except Exception as e:
+        return JSONResponse({"success": False, "error": f"Could not save the draft: {e}"}, status_code=500)
+
+    SESSION["draft_id"] = draft_id
+    return {"success": True, "id": draft_id, "name": name, "saved_at": meta["saved_at"]}
+
+
+@app.post("/api/load_draft")
+async def load_draft(payload: Dict[str, Any]):
+    if SESSION["is_rendering"]:
+        return JSONResponse({"success": False, "error": "Wait for the render to finish before opening a draft."}, status_code=409)
+    target = _draft_dir(str(payload.get("id") or ""))
+    if not target:
+        return JSONResponse({"success": False, "error": "That draft no longer exists."}, status_code=404)
+    try:
+        meta = json.loads((target / "draft.json").read_text(encoding="utf-8"))
+    except Exception:
+        return JSONResponse({"success": False, "error": "That draft could not be read."}, status_code=500)
+
+    assets = target / "assets"
+
+    files = meta.get("files") or {}
+
+    def _asset(key: str) -> Optional[Path]:
+        name = Path(str(files.get(key) or "")).name
+        return assets / name if name and (assets / name).is_file() else None
+
+    audio, excel, logo = _asset("audio_path"), _asset("excel_path"), _asset("logo_path")
+    if not audio:
+        return JSONResponse({"success": False, "error": "The draft's audio file is missing."}, status_code=500)
+
+    previous = SESSION["media_dir"]
+    if previous and Path(previous).parent == IMAGES_DIR:
+        shutil.rmtree(previous, ignore_errors=True)
+
+    SESSION["audio_path"] = str(audio)
+    SESSION["excel_path"] = str(excel) if excel else ""
+    SESSION["logo_path"] = str(logo) if logo else ""
+    SESSION["media_dir"] = str(target / "images") if (target / "images").is_dir() else ""
+    SESSION["rows"] = meta.get("rows") or []
+    SESSION["available_languages"] = meta.get("languages") or []
+    SESSION["cached_images"], SESSION["image_embeddings"] = [], None
+    SESSION["last_video"] = ""
+    SESSION["draft_id"] = target.name
+    set_progress("Draft opened", 100)
+    return {
+        "success": True,
+        "id": target.name,
+        "name": meta.get("name") or "Untitled draft",
+        "saved_at": meta.get("saved_at", ""),
+        "rows": SESSION["rows"],
+        "languages": SESSION["available_languages"],
+        "settings": meta.get("settings") or {},
+        "audio_url": "/api/stream_audio",
+        "has_logo": bool(SESSION["logo_path"]),
+    }
+
+
+@app.post("/api/delete_draft")
+async def delete_draft(payload: Dict[str, Any]):
+    target = _draft_dir(str(payload.get("id") or ""))
+    if not target:
+        return {"success": True}
+    if SESSION["draft_id"] == target.name:
+        if SESSION["is_rendering"]:
+            return JSONResponse({"success": False, "error": "This draft is being rendered."}, status_code=409)
+        # The open work keeps going: move its files back out of the draft before deleting it.
+        for key in ("audio_path", "excel_path", "logo_path"):
+            if SESSION[key] and Path(SESSION[key]).parent == target / "assets":
+                dest = UPLOAD_DIR / Path(SESSION[key]).name
+                shutil.copy2(SESSION[key], dest)
+                SESSION[key] = str(dest)
+        if SESSION["media_dir"] and Path(SESSION["media_dir"]) == target / "images":
+            fresh = new_media_dir()
+            shutil.rmtree(fresh)
+            shutil.copytree(target / "images", fresh)
+            SESSION["media_dir"] = str(fresh)
+        SESSION["draft_id"] = ""
+    shutil.rmtree(target, ignore_errors=True)
+    return {"success": True}
 
 
 @app.get("/api/get_image/{filename}")

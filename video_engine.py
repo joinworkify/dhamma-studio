@@ -2124,6 +2124,8 @@ def render_all_clips(
                 "img_zoom": _num("img_zoom", 1.0),
                 "text_dx": _num("text_dx", float(cfg.get("text_dx", 0) or 0)),
                 "text_dy": _num("text_dy", float(cfg.get("text_dy", 0) or 0)),
+                # Per-segment size (e.g. a big opening title); falls back to the global size.
+                "font_size": max(18, int(_num("font_size", base_font_sz) * scale_ratio)),
                 "source": source_p,
                 "title_zoom": bool(cfg.get("title_zoom", True)) and idx == 0 and transition != "none",
                 "dur": dur,
@@ -2144,7 +2146,7 @@ def render_all_clips(
                 height,
                 plan["tokens"],
                 font_path,
-                font_size,
+                plan["font_size"],
                 line_spacing,
                 opacity,
                 logo_path,
@@ -2166,7 +2168,7 @@ def render_all_clips(
             if plan["title_zoom"]:
                 try:
                     bare = build_final_segment_frame(
-                        plan["source"], width, height, [], font_path, font_size,
+                        plan["source"], width, height, [], font_path, plan["font_size"],
                         line_spacing, opacity, logo_path, is_mobile=is_mobile,
                         logo_dx=float(cfg.get("logo_dx", 0) or 0),
                         logo_dy=float(cfg.get("logo_dy", 0) or 0),

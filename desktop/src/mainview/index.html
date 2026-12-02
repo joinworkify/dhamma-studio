@@ -234,6 +234,18 @@
     #confirm-box .row { display:flex; gap:8px; justify-content:flex-end; }
     #img-ov { position:fixed; inset:0; z-index:10000; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.5); }
     #img-ov.open { display:flex; }
+    #drafts-ov { position:fixed; inset:0; z-index:10000; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.5); }
+    #drafts-ov.open { display:flex; }
+    #drafts-box { width:min(560px, calc(100vw - 32px)); max-height:calc(100vh - 48px); display:flex; flex-direction:column; padding:20px; border-radius:16px; background:var(--s1); border:1px solid var(--line2); box-shadow:0 24px 60px rgba(0,0,0,.4); }
+    #drafts-list { overflow:auto; margin:0 -8px; }
+    .draft-row { display:flex; align-items:center; gap:12px; padding:8px; border-radius:10px; }
+    .draft-row:hover { background:var(--s2); }
+    .draft-row .nm { color:var(--t1); font-size:13px; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .draft-row .mt { color:var(--t5); font-size:11px; line-height:16px; font-variant-numeric:tabular-nums; }
+    .draft-row .cur { color:var(--t4); }
+    #drafts-empty { color:var(--t4); font-size:13px; line-height:20px; padding:24px 8px; text-align:center; }
+    #draft-state { font-size:11px; color:var(--t5); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #draft-state.dirty { color:var(--t4); }
     #img-box { width:min(720px, calc(100vw - 32px)); max-height:calc(100vh - 48px); overflow:auto; padding:20px; border-radius:16px; background:var(--s1); border:1px solid var(--line2); box-shadow:0 24px 60px rgba(0,0,0,.4); }
     #img-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px; }
     #img-grid button { padding:0; border:2px solid transparent; border-radius:8px; overflow:hidden; background:var(--s2, #111); aspect-ratio:16/10; cursor:pointer; }
@@ -360,6 +372,11 @@
         <span id="progress-text" class="text-xs font-mono text-indigo-400 shrink-0">Ready</span>
       </div>
 
+      <div class="flex items-center gap-2">
+        <span id="draft-state" aria-live="polite"></span>
+        <button id="btn-drafts" class="btn btn-quiet" title="Open a saved draft">Drafts</button>
+        <button id="btn-save-draft" class="btn" disabled title="Save your progress as a draft (Ctrl+S / ⌘S)">Save draft</button>
+      </div>
       <button id="btn-settings" class="btn btn-quiet btn-icon" title="Settings" aria-label="Settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v1.7M8 12.8v1.7M1.5 8h1.7M12.8 8h1.7M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M12.6 3.4l-1.2 1.2M4.6 11.4l-1.2 1.2"/></svg></button>
       <button id="btn-quit" onclick="quitApp()" class="btn btn-danger">
         Quit
@@ -435,8 +452,9 @@
 
         <section class="insp-sec">
           <div class="insp-h">Type</div>
+          <div class="seg seg-sm" id="seg-font-scope" style="margin-bottom:8px"><button data-v="segment" aria-pressed="true" title="Size changes only the selected segment, e.g. a bigger title">This segment</button><button data-v="all" aria-pressed="false" title="Size changes every segment">All segments</button></div>
           <div class="insp-row">
-            <div class="fld"><label for="gen-font-size">Size</label><span class="stepper"><button type="button" data-st="gen-font-size" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-font-size" value="44" min="16" max="90" step="1" oninput="adjustFontSettings()"><button type="button" data-st="gen-font-size" data-d="1" aria-label="Increase">+</button></span></div>
+            <div class="fld"><label for="gen-font-size">Size</label><span class="stepper"><button type="button" data-st="gen-font-size" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-font-size" value="44" min="16" max="90" step="1" oninput="onFontSize()"><button type="button" data-st="gen-font-size" data-d="1" aria-label="Increase">+</button></span></div>
             <div class="fld"><label for="gen-line-spacing">Line spacing</label><span class="stepper"><button type="button" data-st="gen-line-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-line-spacing" value="26" min="6" max="70" step="1" oninput="adjustFontSettings()"><button type="button" data-st="gen-line-spacing" data-d="1" aria-label="Increase">+</button></span></div>
             <div class="fld"><label for="gen-letter-spacing">Letter spacing</label><span class="stepper"><button type="button" data-st="gen-letter-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-letter-spacing" value="0" min="-5" max="30" step="1" oninput="adjustFontSettings()"><button type="button" data-st="gen-letter-spacing" data-d="1" aria-label="Increase">+</button></span></div>
             <div class="fld"><label for="gen-opacity">Background dim</label><div class="flex items-center gap-2 h-7"><input type="range" id="gen-opacity" min="0" max="90" value="45" class="slider" aria-label="Background dim"><span class="stepper"><input type="number" id="gen-opacity-n" value="45" min="0" max="90" step="1" style="width:36px"></span><span class="stepper-unit">%</span></div></div>
@@ -572,6 +590,10 @@
 
   <div id="confirm-ov" role="alertdialog" aria-modal="true"><div id="confirm-box"><p id="confirm-msg"></p><div class="row"><button class="btn" id="confirm-no">Cancel</button><button class="btn btn-danger" id="confirm-yes">Confirm</button></div></div></div>
   <div id="img-ov" role="dialog" aria-modal="true" aria-label="Choose a picture"><div id="img-box"><div class="flex items-center justify-between" style="margin-bottom:12px"><h2 class="text-sm font-semibold" style="color:var(--t1)">Choose a picture for this segment</h2><span class="flex gap-2"><button class="btn" id="img-upload">Upload new…</button><button class="btn btn-quiet" id="img-close">Close</button></span></div><div id="img-grid"></div><input type="file" id="img-file" accept="image/*" class="hidden"></div></div>
+  <div id="drafts-ov" role="dialog" aria-modal="true" aria-label="Drafts"><div id="drafts-box">
+    <div class="flex items-center justify-between" style="margin-bottom:12px"><h2 class="text-sm font-semibold" style="color:var(--t1)">Drafts</h2><span class="flex gap-2"><button class="btn" id="drafts-save-new" title="Save the open work as a separate draft">Save as new draft</button><button class="btn btn-quiet" id="drafts-close">Close</button></span></div>
+    <div id="drafts-list"></div>
+  </div></div>
   <!-- Settings dialog -->
   <dialog id="settings-dialog">
     <div class="flex items-center justify-between px-5 py-4 sticky top-0 z-10" style="background:var(--s1); border-bottom:1px solid var(--line)">
@@ -914,7 +936,7 @@
         viewport.className = "viewport-mobile relative overflow-hidden rounded-xl border border-slate-800 flex items-center justify-center bg-slate-950";
         btnMob.className = "px-3 py-1 rounded-md bg-indigo-600 font-medium text-white";
         btnLand.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white";
-        fontIn.value = 38;
+        fontIn.value = 38; gFont = 38;
 
         standardBg.classList.add('hidden');
         if (rows.length) { bgBlur.classList.remove('hidden'); centerBanner.classList.remove('hidden'); }
@@ -922,7 +944,7 @@
         viewport.className = "viewport-landscape relative overflow-hidden rounded-xl border border-slate-800 flex items-center justify-center bg-slate-950";
         btnLand.className = "px-3 py-1 rounded-md bg-indigo-600 font-medium text-white";
         btnMob.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white";
-        fontIn.value = 44;
+        fontIn.value = 44; gFont = 44;
 
         bgBlur.classList.add('hidden');
         centerBanner.classList.add('hidden');
@@ -1052,7 +1074,8 @@
           renderTimeline();
           selectSegment(0, false);
           updateReadyState();
-          toast(`Loaded ${rows.length} segments.`, 'success');
+          draftId = ''; draftDirty = false; renderDraftState();
+          toast(`Loaded ${rows.length} segments`, 'success');
 
           const hasDifferentImages = new Set(rows.map(r => r.matched_img)).size > 1;
           if (!hasDifferentImages) {
@@ -1164,6 +1187,7 @@
     const plainCaption = (c) => (c || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
 
     async function persistRows() {
+      if (typeof markDirty === 'function') markDirty();
       rows.forEach((r, i) => { r.index = i; r.duration = r1(Math.max(0.2, r.end_time - r.start_time)); });
       document.getElementById('segment-count').innerText = `${rows.length} segments`;
       try {
@@ -1369,7 +1393,7 @@
           <div class="flex items-center gap-2 p-2">
             <span class="drag-handle cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300 touch-none" title="Drag to reorder">${ICON.grip}</span>
             <div class="seg-caption flex-1 min-w-0 cursor-pointer">
-              <div class="font-mono text-[10px] text-slate-500 mb-0.5">#${idx + 1}</div>
+              <div class="font-mono text-[10px] text-slate-500 mb-0.5">#${idx + 1}${r.font_size != null ? ` · ${r.font_size} pt` : ''}</div>
               <div class="truncate font-mm text-slate-200 leading-7"></div>
             </div>
             <button class="seg-play ${iconBtn} ${active && segmentOnlyEnd !== null && !audioElem.paused ? 'text-amber-400' : ''}" title="Play this segment">${ICON.play}</button>
@@ -1480,6 +1504,7 @@
       renderTimeline();
       const r = rows[idx];
       if (typeof loadSegPos === 'function') loadSegPos();
+      if (typeof loadSegFont === 'function') loadSegFont();
 
       if (!isEditing) {
         // Gentle fade-out, content swap, then fade-in.
@@ -1613,7 +1638,7 @@
       const formData = new FormData();
       formData.append('format', currentFormat);
       formData.append('quality', qualityVal);
-      formData.append('font_size', document.getElementById('gen-font-size').value);
+      formData.append('font_size', gFont);
       formData.append('line_spacing', document.getElementById('gen-line-spacing').value);
       formData.append('letter_spacing', document.getElementById('gen-letter-spacing').value);
       formData.append('opacity', document.getElementById('gen-opacity').value);
@@ -1935,6 +1960,167 @@
     new ResizeObserver(applyTextPos).observe(vpEl);
     buildGuides(); syncSettingsUI(); updateGuideVisibility(); applyTextPos();
 
+
+    // ---- Font size: this segment or all segments ----
+    let fontScope = localStorage.getItem('dhamma.fontScope') || 'segment';
+    let gFont = 44;
+    function loadSegFont() {
+      const r = rows[currentIndex], inp = document.getElementById('gen-font-size');
+      inp.value = r && r.font_size != null ? r.font_size : gFont;
+      adjustFontSettings();
+    }
+    function onFontSize() {
+      const inp = document.getElementById('gen-font-size');
+      const v = Math.max(16, Math.min(90, parseInt(inp.value) || gFont));
+      adjustFontSettings();
+      if (fontScope === 'segment' && rows[currentIndex]) {
+        if (v === gFont) delete rows[currentIndex].font_size; else rows[currentIndex].font_size = v;
+      } else {
+        gFont = v;
+        rows.forEach(r => { delete r.font_size; });
+      }
+      requestAnimationFrame(fitSegBoxes);
+      clearTimeout(window.__fontPersist);
+      window.__fontPersist = setTimeout(() => { renderTimeline(); persistRows(); }, 300);
+    }
+    function syncFontScopeUI() {
+      document.querySelectorAll('#seg-font-scope button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === fontScope)));
+    }
+    document.querySelectorAll('#seg-font-scope button').forEach(b => b.onclick = () => { fontScope = b.dataset.v; localStorage.setItem('dhamma.fontScope', fontScope); syncFontScopeUI(); });
+    syncFontScopeUI();
+
+    // ---- Drafts: save progress and continue later ----
+    const DAPI = (window.API_BASE || '');
+    let draftId = '', draftSavedAt = '', draftDirty = false;
+    function fmtSaved(iso) {
+      const d = new Date(iso); if (isNaN(d)) return '';
+      const sameDay = d.toDateString() === new Date().toDateString();
+      const t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return sameDay ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t;
+    }
+    function renderDraftState() {
+      const el = document.getElementById('draft-state');
+      document.getElementById('btn-save-draft').disabled = !rows.length;
+      el.classList.toggle('dirty', draftDirty);
+      if (!rows.length) { el.textContent = ''; return; }
+      if (!draftId) { el.textContent = 'Not saved'; return; }
+      el.textContent = draftDirty ? 'Unsaved changes' : `Saved ${fmtSaved(draftSavedAt)}`;
+    }
+    function markDirty() { draftDirty = true; renderDraftState(); }
+    function collectDraftSettings() {
+      return {
+        format: currentFormat,
+        quality: document.getElementById('select-quality')?.value || '720p',
+        fontSize: gFont,
+        lineSpacing: Number(document.getElementById('gen-line-spacing').value) || 26,
+        letterSpacing: Number(document.getElementById('gen-letter-spacing').value) || 0,
+        opacity: Number(document.getElementById('gen-opacity').value) || 0,
+        transition: animSel.value,
+        bgm: document.getElementById('check-enable-bgm').checked,
+        targetLang: document.getElementById('select-target-lang')?.value || '',
+        text: { dx: gPos.dx, dy: gPos.dy, h: textPos.h || 'center', v: textPos.v || 'middle' },
+        logo: { dx: logoPos.dx, dy: logoPos.dy, size: logoPos.size },
+        index: currentIndex,
+      };
+    }
+    async function applyDraftSettings(st) {
+      st = st || {};
+      if (st.format === 'mobile' || st.format === 'landscape') await switchVideoFormat(st.format);
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+      if (st.fontSize) gFont = Number(st.fontSize);
+      set('gen-line-spacing', st.lineSpacing); set('gen-letter-spacing', st.letterSpacing);
+      if (st.opacity != null) { set('gen-opacity', st.opacity); set('gen-opacity-n', st.opacity); adjustDimmer(st.opacity); }
+      set('select-quality', st.quality);
+      if (st.transition) { animSel.value = st.transition; syncAnimTiles(); }
+      if (st.bgm != null) { document.getElementById('check-enable-bgm').checked = !!st.bgm; document.getElementById('sw-bgm').setAttribute('aria-checked', String(!!st.bgm)); }
+      if (st.targetLang) set('select-target-lang', st.targetLang);
+      if (st.text) { gPos = { dx: st.text.dx || 0, dy: st.text.dy || 0 }; textPos.h = st.text.h; textPos.v = st.text.v; syncAlignUI(); }
+      if (st.logo) { logoPos = Object.assign({ dx: 0, dy: 0, size: 8 }, st.logo); saveLogoPos(); applyLogoPos(); }
+    }
+    async function saveDraft(asNew = false) {
+      if (!rows.length) { toast('Load audio and Excel first.', 'error'); return; }
+      syncCanvasToMemory();
+      const btn = document.getElementById('btn-save-draft');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const res = await fetch(DAPI + '/api/save_draft', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows, settings: collectDraftSettings(), as_new: asNew }) });
+        const data = await res.json();
+        if (!data.success) { toast(data.error || 'Could not save the draft.', 'error'); return; }
+        draftId = data.id; draftSavedAt = data.saved_at; draftDirty = false;
+        toast(`Draft saved: ${data.name}`, 'success');
+      } catch (e) {
+        toast('Could not save the draft.', 'error');
+      } finally {
+        btn.textContent = 'Save draft'; renderDraftState();
+      }
+    }
+    async function openDraft(id) {
+      if (draftDirty && rows.length && !(await askConfirm('Open this draft? Unsaved changes to the open work will be lost.', 'Open draft'))) return;
+      try {
+        const res = await fetch(DAPI + '/api/load_draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+        const data = await res.json();
+        if (!data.success) { toast(data.error || 'Could not open the draft.', 'error'); return; }
+        closeDrafts();
+        rows = data.rows || [];
+        updateLanguageDropdown(data.languages);
+        audioElem.src = DAPI + data.audio_url + '?d=' + encodeURIComponent(data.id);
+        const logoEl = document.getElementById('logo-preview');
+        if (data.has_logo) { logoEl.src = DAPI + '/api/get_logo?d=' + encodeURIComponent(data.id); logoEl.classList.remove('hidden'); }
+        else { logoEl.removeAttribute('src'); logoEl.classList.add('hidden'); }
+        await applyDraftSettings(data.settings);
+        document.getElementById('segment-count').innerText = `${rows.length} segments`;
+        const idx = Math.max(0, Math.min(rows.length - 1, Number(data.settings?.index) || 0));
+        renderTimeline();
+        selectSegment(idx, false);
+        updateReadyState();
+        draftId = data.id; draftSavedAt = data.saved_at; draftDirty = false; renderDraftState();
+        toast(`Opened ${data.name}`, 'success');
+      } catch (e) {
+        toast('Could not open the draft.', 'error');
+      }
+    }
+    async function deleteDraft(id, name) {
+      if (!(await askConfirm(`Delete the draft "${name}"? Its saved copy of the audio and pictures is removed too.`, 'Delete'))) return;
+      const res = await fetch(DAPI + '/api/delete_draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      const data = await res.json().catch(() => ({}));
+      if (!data.success) { toast(data.error || 'Could not delete the draft.', 'error'); return; }
+      if (id === draftId) { draftId = ''; draftDirty = true; renderDraftState(); }
+      loadDraftList();
+    }
+    async function loadDraftList() {
+      const list = document.getElementById('drafts-list');
+      list.innerHTML = '';
+      let drafts = [];
+      try { drafts = (await (await fetch(DAPI + '/api/drafts', { cache: 'no-store' })).json()).drafts || []; } catch (e) {}
+      if (!drafts.length) { list.innerHTML = '<div id="drafts-empty">No drafts yet. Load audio and Excel, then use Save draft to keep your progress</div>'; return; }
+      drafts.forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'draft-row';
+        const fmt = d.format === 'mobile' ? 'Shorts 9:16' : 'YouTube 16:9';
+        row.innerHTML = `<div class="flex-1 min-w-0"><div class="nm font-mm">${escHtml(d.name)}</div><div class="mt">${d.segments} segments · ${fmt} · ${escHtml(fmtSaved(d.saved_at))}${d.id === draftId ? ' · <span class="cur">open now</span>' : ''}</div></div>
+          <button class="btn" data-a="open">Open</button>
+          <button class="btn btn-quiet btn-icon" data-a="del" title="Delete draft" aria-label="Delete draft">${ICON.trash}</button>`;
+        row.querySelector('[data-a="open"]').onclick = () => openDraft(d.id);
+        row.querySelector('[data-a="del"]').onclick = () => deleteDraft(d.id, d.name);
+        list.appendChild(row);
+      });
+    }
+    function openDrafts() { document.getElementById('drafts-ov').classList.add('open'); document.getElementById('drafts-save-new').disabled = !rows.length; loadDraftList(); }
+    function closeDrafts() { document.getElementById('drafts-ov').classList.remove('open'); }
+    document.getElementById('btn-drafts').onclick = openDrafts;
+    document.getElementById('drafts-close').onclick = closeDrafts;
+    document.getElementById('drafts-ov').addEventListener('click', (e) => { if (e.target.id === 'drafts-ov') closeDrafts(); });
+    document.getElementById('drafts-save-new').onclick = async () => { await saveDraft(true); loadDraftList(); };
+    document.getElementById('btn-save-draft').onclick = () => saveDraft(false);
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (rows.length) saveDraft(false); }
+      else if (e.key === 'Escape' && document.getElementById('drafts-ov').classList.contains('open')) closeDrafts();
+    }, true);
+    // Any change to the type, alignment, logo or dim also counts as unsaved work.
+    ['gen-line-spacing', 'gen-letter-spacing', 'gen-opacity', 'gen-opacity-n', 'select-target-lang', 'select-quality'].forEach(id => document.getElementById(id)?.addEventListener('input', () => rows.length && markDirty()));
+    document.getElementById('select-target-lang')?.addEventListener('change', () => rows.length && markDirty());
+    renderDraftState();
 
     // ---- Movable logo (same guides, snapping and readout as the subtitle) ----
     let logoPos = { dx: 0, dy: 0, size: 8 };   // dx/dy: fraction of frame from the top-right default corner; size: % of frame height

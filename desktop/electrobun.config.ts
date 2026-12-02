@@ -4,7 +4,7 @@ export default {
 	app: {
 		name: "Dhamma Studio",
 		identifier: "dev.joinworkify.dhammastudio",
-		version: "0.5.1",
+		version: "0.5.2",
 	},
 	runtime: {
 		// The backend's exit (or window close -> graceful shutdown) ends the app.
