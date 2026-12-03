@@ -1,6 +1,69 @@
 import os
 import sys
 
+# Keeps os.add_dll_directory() handles alive so the bundled RAQM / FriBiDi /
+# HarfBuzz DLLs stay discoverable for the entire process lifetime.
+_WINDOWS_DLL_HANDLES = []
+
+
+def _configure_windows_dlls():
+    """On Windows, register the bundled runtime DLL directory before Pillow is
+    imported.
+
+    The official Pillow wheel bundles HarfBuzz (in PIL.libs/) and compiles
+    RAQM with a vendored fribidi-shim. That shim dynamically loads
+    libfribidi-0.dll at runtime, and the directory must be on the DLL search
+    path (os.add_dll_directory / PATH) before the first text-layout call.
+    This mirrors what start.bat does (prepending runtime\\windows\\x64 to
+    PATH) so `uv run python server.py` works without a wrapper batch file.
+
+    No cross-architecture fallback: if no runtime folder matches the running
+    Python's architecture, this is a no-op (we never load x64 DLLs into an
+    ARM64 or x86 process, or vice versa)."""
+    if sys.platform != "win32":
+        return
+    import platform
+    from pathlib import Path
+
+    arch = platform.machine().lower()
+    arch_map = {
+        "amd64": "x64",
+        "x86_64": "x64",
+        "x64": "x64",
+        "x86": "x86",
+        "i386": "x86",
+        "i686": "x86",
+        "arm64": "arm64",
+        "aarch64": "arm64",
+    }
+    folder = arch_map.get(arch)
+    if not folder:
+        return
+
+    here = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    dll_dir = here / "runtime" / "windows" / folder
+
+    if not dll_dir.is_dir():
+        return
+
+    dll_str = str(dll_dir)
+
+    # Modern Python (3.8+) secure DLL search path. Keep the handle alive.
+    try:
+        handle = os.add_dll_directory(dll_str)
+        _WINDOWS_DLL_HANDLES.append(handle)
+    except (AttributeError, OSError):
+        pass
+
+    # Also prepend to PATH for libraries using the classic search order.
+    current = os.environ.get("PATH", "")
+    parts = current.split(os.pathsep) if current else []
+    if dll_str not in parts:
+        os.environ["PATH"] = dll_str + (os.pathsep + current if current else "")
+
+
+_configure_windows_dlls()
+
 
 def _ensure_fribidi_macos():
     """Pillow's RAQM (needed for Myanmar shaping) dlopens libfribidi at
