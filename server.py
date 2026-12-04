@@ -118,8 +118,8 @@ os.environ["HF_TOKEN"] = os.environ.get("HF_TOKEN", "")
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-from fastapi import FastAPI, UploadFile, File, Form, BackgroundTasks
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
+from fastapi import FastAPI, UploadFile, File, Form, BackgroundTasks, Header
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
@@ -275,7 +275,7 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "X-File-Name"],
 )
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -926,6 +926,116 @@ def _pick_save_path(default_name: str) -> Optional[str]:
     if proc.returncode != 0:
         return None if "-128" in proc.stderr else ""
     return proc.stdout.strip()
+
+
+# File types each upload button accepts; everything else is greyed out in the macOS file window.
+PICK_KINDS = {
+    "audio": ("Choose an audio file", ("public.audio",)),
+    "excel": ("Choose an Excel file", ("org.openxmlformats.spreadsheetml.sheet", "com.microsoft.excel.xls")),
+    "logo": ("Choose a logo image", ("public.image",)),
+}
+
+
+def _pick_open_path(prompt: str, types) -> Optional[str]:
+    """Native open dialog (macOS). With no types it picks a folder.
+    Returns None if cancelled, "" if it could not be shown."""
+    import subprocess
+
+    type_list = ", ".join(f'"{t}"' for t in types)
+    command = f'choose file with prompt "{prompt}" of type {{{type_list}}}' if types else f'choose folder with prompt "{prompt}"'
+    script = f'POSIX path of ({command} default location (path to downloads folder))'
+    try:
+        proc = subprocess.run(
+            ["osascript", "-e", "activate", "-e", script], capture_output=True, text=True
+        )
+    except Exception:
+        return ""
+    if proc.returncode != 0:
+        return None if "-128" in proc.stderr else ""
+    return proc.stdout.rstrip("\n")
+
+
+@app.post("/api/pick_file")
+async def pick_file(kind: str, x_app_token: str = Header("")):
+    """Desktop app only: the webview's own file window ignores the accepted file types."""
+    # Only the app window knows this per-launch token, so web pages cannot open the dialog.
+    token = os.environ.get("DHAMMA_APP_TOKEN", "")
+    if not token or x_app_token != token or sys.platform != "darwin" or kind not in PICK_KINDS:
+        return JSONResponse({"error": "Not available."}, status_code=404)
+
+    loop = asyncio.get_running_loop()
+    chosen = await loop.run_in_executor(None, _pick_open_path, *PICK_KINDS[kind])
+    if chosen is None:
+        return Response(status_code=204)
+    if not chosen or not os.path.isfile(chosen):
+        return JSONResponse({"error": "Could not open the file window."}, status_code=500)
+    if kind == "excel" and Path(chosen).suffix.lower() not in (".xlsx", ".xls"):
+        return JSONResponse({"error": "Choose an Excel file (.xlsx or .xls)."}, status_code=415)
+    return FileResponse(chosen, headers={"X-File-Name": quote(Path(chosen).name)})
+
+
+MAX_FOLDER_IMAGES = 2000
+_PICKED_FOLDER = {"images": []}  # what the person last chose, waiting for "Upload"
+
+
+def _scan_image_folder(folder: Path):
+    images, others = [], 0
+    for root, dirs, names in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        for name in sorted(names):
+            if name.startswith("."):
+                continue
+            if Path(name).suffix.lower() in IMAGE_EXTS:
+                images.append(Path(root) / name)
+            else:
+                others += 1
+        if len(images) > MAX_FOLDER_IMAGES:
+            break
+    return images, others
+
+
+def _is_app_window(token_header: str) -> bool:
+    token = os.environ.get("DHAMMA_APP_TOKEN", "")
+    return bool(token) and token_header == token and sys.platform == "darwin"
+
+
+@app.post("/api/pick_folder")
+async def pick_folder(x_app_token: str = Header("")):
+    """Desktop app only: choose a folder (files cannot be selected) and count its pictures."""
+    if not _is_app_window(x_app_token):
+        return JSONResponse({"error": "Not available."}, status_code=404)
+    _PICKED_FOLDER["images"] = []
+    loop = asyncio.get_running_loop()
+    chosen = await loop.run_in_executor(None, _pick_open_path, "Choose a folder of JPG, PNG or WebP images", ())
+    if chosen is None:
+        return Response(status_code=204)
+    if not chosen or not os.path.isdir(chosen):
+        return JSONResponse({"success": False, "error": "Could not open the folder window."}, status_code=500)
+    images, others = await loop.run_in_executor(None, _scan_image_folder, Path(chosen))
+    if not images:
+        return JSONResponse({"success": False, "error": "No JPG, PNG or WebP images in that folder."}, status_code=400)
+    if len(images) > MAX_FOLDER_IMAGES:
+        return JSONResponse({"success": False, "error": f"That folder has more than {MAX_FOLDER_IMAGES} images."}, status_code=400)
+    _PICKED_FOLDER["images"] = images
+    return {"success": True, "name": Path(chosen).name, "images": len(images), "skipped": others}
+
+
+@app.post("/api/import_folder")
+async def import_folder(x_app_token: str = Header("")):
+    """Load the pictures of the folder just chosen, after the person pressed Upload."""
+    if not _is_app_window(x_app_token) or not _PICKED_FOLDER["images"]:
+        return JSONResponse({"success": False, "error": "Choose the folder again."}, status_code=404)
+    paths, _PICKED_FOLDER["images"] = _PICKED_FOLDER["images"], []
+    files = []
+    try:
+        for path in paths:
+            files.append(UploadFile(file=open(path, "rb"), filename=path.name))
+        return await upload_images_folder(files)
+    except OSError as exc:
+        return JSONResponse({"success": False, "error": f"Could not read the pictures: {exc}"}, status_code=500)
+    finally:
+        for f in files:
+            f.file.close()
 
 
 @app.post("/api/save_video")

@@ -1,0 +1,27 @@
+Dhamma Studio - build on a Windows 10/11 (64-bit) laptop
+Keep about 10 GB free. Internet is needed. Run everything in PowerShell.
+
+1. Unzip this file to a short folder, for example C:\dhamma-studio
+
+2. Install uv and Bun (then close PowerShell and open it again):
+     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+     powershell -c "irm bun.sh/install.ps1 | iex"
+
+3. Install hutch (same command the project's GitHub build uses):
+     & ([scriptblock]::Create((irm https://hutch.blackboard.sh/hutch/install.ps1)))
+     $env:Path = "$env:USERPROFILE\.hutch\bin;$env:Path"
+
+4. Build the backend:
+     cd C:\dhamma-studio
+     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+     .\scripts\build_windows.ps1
+
+5. Build the desktop app:
+     cd desktop
+     hutch install --frozen-lockfile
+     hutch run build
+
+6. The installer is in desktop\artifacts (a ...DhammaStudio-Setup.zip).
+   Unzip it and run the setup.
+
+If a step fails, copy the error text.

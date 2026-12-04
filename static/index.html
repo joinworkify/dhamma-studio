@@ -68,7 +68,7 @@
     ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 4px; }
   
     /* Gentle Dhamma caption transition */
-    #canvas-text { opacity: 1; transition: opacity 550ms ease-in-out; }
+    #canvas-text { opacity: 1; transition: opacity 70ms linear, transform 70ms linear; }
     #canvas-text.caption-fade-out { opacity: 0; }
     #canvas-text.caption-fade-in { opacity: 1; }
 
@@ -81,8 +81,8 @@
     @keyframes bgFade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes bgZoom { from { opacity: .2; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
     #canvas-text { transform: translateY(0); }
-    #canvas-text.caption-fade-out { transform: translateY(6px); }
-    #canvas-text.caption-fade-in { transition: opacity 550ms ease-in-out, transform 550ms cubic-bezier(.2,.7,.2,1); }
+    #canvas-text.caption-fade-out { transform: translateY(3px); }
+    #canvas-text.caption-fade-in { transition: opacity 150ms ease-out, transform 150ms ease-out; }
     @media (prefers-reduced-motion: reduce) { #bg-layer, #canvas-text { animation: none !important; transition: none !important; } }
 
 
@@ -123,9 +123,13 @@
     .step-num { display:inline-flex; width:16px; height:16px; border-radius:9999px; background:var(--line2); color:var(--t3);
       align-items:center; justify-content:center; font-size:10px; font-weight:700; margin-right:6px; flex-shrink:0; }
     .step-done .step-num { background:#059669; color:#fff; }
+    /* A chosen file or folder: green outline, check first, long names end in "…" */
+    .btn.step-done, .btn.step-done:hover:not(:disabled) { justify-content:flex-start; min-width:0; overflow:hidden; border-color:#3f9e6e; color:#4ade80; }
+    html.light .btn.step-done, html.light .btn.step-done:hover:not(:disabled) { color:#047857; }
+    .step-done .step-num { flex:none; }
+    .pick-name { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; line-height:2; }
     .pulse-hint { animation: pulseHint 1.6s ease-in-out infinite; }
     @keyframes pulseHint { 0%,100% { box-shadow: 0 0 0 0 rgba(99,102,241,.55); } 50% { box-shadow: 0 0 0 7px rgba(99,102,241,0); } }
-    #segment-list > div { animation: itemIn .25s ease-out; }
     #segment-list input[type=number]::-webkit-inner-spin-button, #segment-list input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     #segment-list input[type=number] { -moz-appearance: textfield; }
     #segment-list .drop-before { box-shadow: 0 -2px 0 0 #6366f1; }
@@ -575,7 +579,7 @@
         <button id="btn-render" disabled title="Load Excel + audio first" onclick="startRender()" class="btn btn-primary btn-lg flex-1">
           Render Video
         </button>
-        <button id="btn-download" onclick="downloadVideo()" class="btn btn-primary btn-lg hidden">
+        <button id="btn-download" disabled onclick="downloadVideo()" class="btn btn-primary btn-lg">
           Download Video
         </button>
       </div>
@@ -838,23 +842,12 @@
         updateModelChip(data.model);
         document.getElementById('progress-bar').style.width = `${data.pct}%`;
         document.getElementById('progress-text').innerText = `${data.pct}% - ${data.msg}`;
-        const renderBtn = document.getElementById('btn-render');
-        if (renderBtn) {
-          renderBtn.dataset.busy = data.is_rendering ? '1' : '';
-          renderBtn.disabled = data.is_rendering || !(rows && rows.length);
-          renderBtn.classList.toggle('opacity-60', data.is_rendering);
-          renderBtn.classList.toggle('cursor-not-allowed', data.is_rendering);
-          renderBtn.innerText = data.is_rendering ? data.msg : 'Render Video';
-          if (!data.is_rendering && renderBtn.dataset.wasRendering) { toast('Video ready — click Download.', 'success'); }
-          renderBtn.dataset.wasRendering = data.is_rendering ? '1' : '';
-        }
-        const dlBtn = document.getElementById('btn-download');
-        if (dlBtn) {
-          if (data.pct === 100 && !data.is_rendering && data.has_video) {
-            dlBtn.classList.remove('hidden');
-          } else if (data.is_rendering) {
-            dlBtn.classList.add('hidden');
-          }
+        const wasRendering = serverStatus.is_rendering;
+        serverStatus = data;
+        updateRenderButtons();
+        if (wasRendering && !data.is_rendering) {
+          if (data.has_video) toast('Video ready — click Download Video.', 'success');
+          else toast(data.msg || 'Render failed.', 'error');
         }
       } catch (err) {
         console.warn('Status polling failed:', err.message);
@@ -952,12 +945,18 @@
       if (rows.length > 0) selectSegment(currentIndex, false);
     }
 
+    function showPicked(btn, label) {
+      btn.innerHTML = '<span class="step-num">✓</span><span class="pick-name"></span>';
+      btn.querySelector('.pick-name').textContent = label;
+      btn.title = label;
+      btn.classList.add('step-done');
+    }
+
     function onFileChosen(type) {
       const input = document.getElementById(`input-${type}`);
       const btn = document.getElementById(`btn-${type}-choose`);
       if (input.files[0]) {
-        btn.innerHTML = `<span class="step-num">✓</span>${input.files[0].name.replace(/</g,'&lt;')}`;
-        btn.classList.add('border-emerald-600', 'text-emerald-400', 'step-done');
+        showPicked(btn, input.files[0].name);
       }
       updateReadyState();
     }
@@ -983,8 +982,7 @@
         btn.innerHTML = previousLabel;   // the earlier folder is still the active one
         toast(data.error || 'Could not load images', 'error');
       } else {
-        btn.innerText = `${data.count} Images Ready`;
-        btn.classList.add('border-emerald-600', 'text-emerald-400');
+        showPicked(btn, `${data.count} Images Ready`);
         
         if (data.rows && data.rows.length > 0) {
           rows = data.rows;
@@ -1053,6 +1051,7 @@
         const data = await res.json();
         if (data.success) {
           rows = data.rows;
+          renderedSig = null;
           audioElem.src = data.audio_url;
           document.getElementById('segment-count').innerText = `${rows.length} segments`;
 
@@ -1179,7 +1178,8 @@
     let segmentOnlyEnd = null;   // when set, audio pauses at this time (per-block play)
 
     const r1 = (n) => Math.round(n * 100) / 100;
-    const plainCaption = (c) => (c || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+    const plainCaption = (c) => (c || '').replace(/<div><br\s*\/?><\/div>/gi, '\n').replace(/<div[^>]*>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
     async function persistRows() {
       if (typeof markDirty === 'function') markDirty();
@@ -1329,7 +1329,7 @@
       const second = JSON.parse(JSON.stringify(r));
       const first = r;
       // The language being edited is split exactly where the cursor is.
-      const html = (v) => v.replace(/\n/g, '<br>');
+      const html = (v) => escHtml(v).replace(/\n/g, '<br>');
       // Every other language (and the Myanmar original) is split at the matching spot.
       const tr1 = {}, tr2 = {};
       const num = leadingNumeral(b);   // e.g. the second half starts with "1." / "၁။"
@@ -1372,6 +1372,26 @@
       selectSegment(currentIndex, false);
     }
 
+    // Typing in a block's text box on the right updates that segment at once:
+    // the list, the preview and what Render Video uses.
+    function editSegmentText(idx, text) {
+      const r = rows[idx]; if (!r) return;
+      const content = wrapSeg(escHtml(text.replace(/\n+$/, '')).replace(/\n/g, '<br>'), r);
+      stashCaption(r, currentLang(), content);
+      if (idx === currentIndex) {
+        window.clearTimeout(window.__captionFadeTimer);
+        window.__captionSwapPending = false;
+        canvasTextEl.classList.remove('caption-fade-out');
+        canvasTextEl.innerHTML = content;
+        adjustFontSettings();
+        requestAnimationFrame(fitSegBoxes);
+      }
+      const title = document.querySelector(`#segment-list [data-idx="${idx}"] .font-mm`);
+      if (title) title.textContent = plainCaption(content).replace(/\n/g, ' ');
+      markDirty();
+      saveImgSoon();
+    }
+
     function renderTimeline() {
       const container = document.getElementById('segment-list');
       container.innerHTML = "";
@@ -1404,8 +1424,8 @@
             <textarea class="split-text w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded px-2 py-2.5 text-[13px] text-slate-200 resize-y" style="font-family:'NamKhone',sans-serif; line-height:2; min-height:96px" rows="4"></textarea>
             <div class="flex items-center gap-2">
               <button class="split-do whitespace-nowrap bg-indigo-600 hover:bg-indigo-500 rounded px-2.5 py-1 text-[11px] text-white transition-colors">Split at cursor</button>
-              <button class="split-cancel whitespace-nowrap text-[11px] text-slate-400 hover:text-slate-200 transition-colors">Cancel</button>
-              <span class="text-[10px] text-slate-500">Cuts at the playhead if inside</span>
+              <button class="split-cancel whitespace-nowrap text-[11px] text-slate-400 hover:text-slate-200 transition-colors">Done</button>
+              <span class="text-[10px] text-slate-500">Edits save as you type. Split cuts at the playhead if inside.</span>
             </div>
           </div>` : ''}
         `;
@@ -1417,7 +1437,8 @@
         item.querySelector('.seg-split').onclick = (e) => {
           e.stopPropagation();
           splitOpenIdx = splitOpenIdx === idx ? -1 : idx;
-          renderTimeline();
+          if (splitOpenIdx === idx && idx !== currentIndex) clickSegment(idx);
+          else renderTimeline();
         };
 
         item.querySelectorAll('[data-which]').forEach(group => {
@@ -1439,6 +1460,16 @@
           const ta = item.querySelector('.split-text');
           ta.value = plainCaption(r.caption);
           ta.onkeydown = (e) => e.stopPropagation();
+          ta.oninput = () => editSegmentText(idx, ta.value);
+          ta.onfocus = () => {
+            pausePlayback();
+            if (idx === currentIndex) return;
+            // Show the segment being typed in, then give the text box its focus back.
+            requestAnimationFrame(() => {
+              clickSegment(idx);
+              document.querySelector(`#segment-list [data-idx="${idx}"] .split-text`)?.focus();
+            });
+          };
           item.querySelector('.split-do').onclick = () => splitSegment(idx, ta);
           item.querySelector('.split-cancel').onclick = () => { splitOpenIdx = -1; renderTimeline(); };
         }
@@ -1506,13 +1537,15 @@
         canvasTextEl.classList.remove('caption-fade-in');
         canvasTextEl.classList.add('caption-fade-out');
         window.clearTimeout(window.__captionFadeTimer);
+        window.__captionSwapPending = true;
         window.__captionFadeTimer = window.setTimeout(() => {
+          window.__captionSwapPending = false;
           canvasTextEl.innerHTML = r.caption || "";
           adjustFontSettings();
           requestAnimationFrame(fitSegBoxes);
           canvasTextEl.classList.remove('caption-fade-out');
           canvasTextEl.classList.add('caption-fade-in');
-        }, 260);
+        }, 70);
       }
 
       if (tooltipEl) {
@@ -1562,7 +1595,8 @@
     }
 
     function syncCanvasToMemory() {
-      if (!rows[currentIndex]) return;
+      // During the fade the preview still shows the previous segment: don't copy it into this one.
+      if (!rows[currentIndex] || window.__captionSwapPending) return;
       const content = canvasTextEl.innerHTML;
       // Keep manual edits (including deleted punctuation) in the client rows, for this language.
       stashCaption(rows[currentIndex], currentLang(), content);
@@ -1616,17 +1650,50 @@
       }
     };
 
+    // ---- Render / Download button states ----
+    let renderedSig = null;      // what the finished (or running) render was made from
+    let renderStarting = false;
+    let serverStatus = { is_rendering: false, has_video: false, pct: 0 };
+
+    // Everything that changes the exported video. Inline style attributes are ignored:
+    // the browser rewrites them when it re-measures the preview.
+    function renderSignature() {
+      const segs = rows.map(r => {
+        const { caption, index, duration, original_text, translations, target_lang, ...rest } = r;
+        return [String(caption || '').replace(/\sstyle="[^"]*"/g, '').replace(/<br\s*\/?>/gi, '\n').trim(), rest];
+      });
+      const { index, ...settings } = collectDraftSettings();
+      return JSON.stringify([segs, settings, prefs.transDur, prefs.titleZoom]);
+    }
+
+    function updateRenderButtons() {
+      const rb = document.getElementById('btn-render'), dl = document.getElementById('btn-download');
+      if (!rb || !dl) return;
+      const has = rows.length > 0;
+      const busy = renderStarting || serverStatus.is_rendering;
+      const ready = !busy && has && serverStatus.has_video && renderedSig !== null && renderSignature() === renderedSig;
+
+      rb.dataset.busy = busy ? '1' : '';
+      rb.disabled = busy || !has;
+      rb.classList.toggle('opacity-60', busy);
+      rb.classList.toggle('cursor-not-allowed', busy);
+      const label = busy ? (renderStarting ? 'Starting render...' : serverStatus.msg || 'Starting render...') : 'Render Video';
+      if (rb.textContent.trim() !== label) rb.textContent = label;
+
+      dl.disabled = !ready || dl.dataset.saving === '1';
+      dl.title = ready ? '' : 'Render the video to enable download';
+    }
+    ['input', 'change', 'click', 'keyup', 'pointerup'].forEach(ev => document.addEventListener(ev, () => requestAnimationFrame(updateRenderButtons)));
+
     async function startRender() {
       const renderBtn = document.getElementById('btn-render');
       if (renderBtn?.disabled) return;
-      const dlBtn = document.getElementById('btn-download');
-      if (dlBtn) dlBtn.classList.add('hidden');
-      if (renderBtn) {
-        renderBtn.disabled = true;
-        renderBtn.innerText = 'Starting render...';
-      }
 
       syncCanvasToMemory();
+      const signature = renderSignature();
+      renderedSig = null;
+      renderStarting = true;
+      updateRenderButtons();
 
       const qualityVal = document.getElementById('select-quality')?.value || "720p";
       const formData = new FormData();
@@ -1650,20 +1717,25 @@
       formData.append('logo_size', logoPos.size / 100);
       formData.append('rows_json', JSON.stringify(rows));
 
-      const res = await fetch('/api/start_render', { method: 'POST', body: formData });
-      const data = await res.json();
-      if (!data.success) {
-        if (renderBtn) {
-          renderBtn.disabled = false;
-          renderBtn.innerText = 'Render Video';
-        }
-        toast(data.error || 'Render failed to start', 'error');
-      } else {
-        toast('Rendering started…', 'info');
+      try {
+        const res = await fetch('/api/start_render', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.success) {
+          renderedSig = signature;
+          serverStatus = { is_rendering: true, has_video: false, pct: 0 };
+          toast('Rendering started…', 'info');
+        } else toast(data.error || 'Render failed to start', 'error');
+      } catch (err) {
+        toast('Render failed to start: ' + err.message, 'error');
+      } finally {
+        renderStarting = false;
+        updateRenderButtons();
       }
     }
 
     async function downloadVideo() {
+      updateRenderButtons();
+      if (document.getElementById('btn-download').disabled) return;
       // Browser: normal download. Desktop app: the webview can't download
       // (navigating to the file replaces the UI and kills the heartbeat),
       // so the backend saves the file via a native dialog instead.
@@ -1678,6 +1750,7 @@
         return;
       }
       const btn = document.getElementById('btn-download');
+      btn.dataset.saving = '1';
       btn.disabled = true;
       try {
         const res = await fetch(base + '/api/save_video', { method: 'POST' });
@@ -1687,7 +1760,8 @@
       } catch (err) {
         toast('Save failed: ' + err.message, 'error');
       } finally {
-        btn.disabled = false;
+        btn.dataset.saving = '';
+        updateRenderButtons();
       }
     }
 
@@ -2057,6 +2131,7 @@
         if (!data.success) { toast(data.error || 'Could not open the draft.', 'error'); return; }
         closeDrafts();
         rows = data.rows || [];
+        renderedSig = null;
         updateLanguageDropdown(data.languages);
         audioElem.src = DAPI + data.audio_url + '?d=' + encodeURIComponent(data.id);
         const logoEl = document.getElementById('logo-preview');

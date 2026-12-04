@@ -5,6 +5,7 @@
     // Backend base URL is passed by the Electrobun main process (?api=http://127.0.0.1:PORT).
     window.API_BASE = (new URLSearchParams(location.search).get('api') || '').replace(/\/$/, '');
     var API_BASE = window.API_BASE;
+    window.APP_TOKEN = new URLSearchParams(location.search).get('token') || '';
   </script>
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="data:image/png;base64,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">
@@ -33,6 +34,7 @@
     window.applyPrefs(window.loadPrefs());
   </script>
   <style>
+    @layer theme, base, components, utilities;
 
     :root {
       --bg:#090d16; --bar:#111827; --s0:#020617; --s1:#0f172a; --s2:#1e293b; --s3:#273449;
@@ -72,7 +74,7 @@
     ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 4px; }
   
     /* Gentle Dhamma caption transition */
-    #canvas-text { opacity: 1; transition: opacity 550ms ease-in-out; }
+    #canvas-text { opacity: 1; transition: opacity 70ms linear, transform 70ms linear; }
     #canvas-text.caption-fade-out { opacity: 0; }
     #canvas-text.caption-fade-in { opacity: 1; }
 
@@ -85,22 +87,25 @@
     @keyframes bgFade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes bgZoom { from { opacity: .2; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
     #canvas-text { transform: translateY(0); }
-    #canvas-text.caption-fade-out { transform: translateY(6px); }
-    #canvas-text.caption-fade-in { transition: opacity 550ms ease-in-out, transform 550ms cubic-bezier(.2,.7,.2,1); }
+    #canvas-text.caption-fade-out { transform: translateY(3px); }
+    #canvas-text.caption-fade-in { transition: opacity 150ms ease-out, transform 150ms ease-out; }
     @media (prefers-reduced-motion: reduce) { #bg-layer, #canvas-text { animation: none !important; transition: none !important; } }
 
 
     /* Controls: one height, one radius, one set of states */
+    /* Base button looks sit below Tailwind's utilities, so sizes such as h-7 or w-32 on a button apply */
+    @layer components {
     .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:32px; padding:0 12px; border-radius:8px;
       font-size:12px; font-weight:500; line-height:1; white-space:nowrap; color:var(--t2); background:var(--s2); border:1px solid var(--line2); cursor:pointer; }
-    .btn:hover:not(:disabled) { background:var(--s3); border-color:var(--line3); }
     .btn-primary { background:#4f46e5; border-color:#4f46e5; color:#fff; }
-    .btn-primary:hover:not(:disabled) { background:#6366f1; border-color:#6366f1; }
     .btn-quiet { background:transparent; border-color:transparent; color:var(--t4); }
-    .btn-quiet:hover:not(:disabled) { background:var(--s2); border-color:transparent; color:var(--t1); }
-    .btn-danger:hover:not(:disabled) { background:#450a0a; border-color:#7f1d1d; color:#fca5a5; }
     .btn-icon { width:32px; padding:0; }
     .btn-lg { height:40px; padding:0 20px; border-radius:10px; font-size:13px; }
+    }
+    .btn:hover:not(:disabled) { background:var(--s3); border-color:var(--line3); }
+    .btn-primary:hover:not(:disabled) { background:#6366f1; border-color:#6366f1; }
+    .btn-quiet:hover:not(:disabled) { background:var(--s2); border-color:transparent; color:var(--t1); }
+    .btn-danger:hover:not(:disabled) { background:#450a0a; border-color:#7f1d1d; color:#fca5a5; }
     .btn:disabled { opacity:.4; }
     .field { height:32px; border-radius:8px; background:var(--s0); border:1px solid var(--line2); color:var(--t2); font-size:12px; text-align:center; font-variant-numeric:tabular-nums; }
     .field:focus { outline:none; border-color:#6366f1; }
@@ -127,9 +132,14 @@
     .step-num { display:inline-flex; width:16px; height:16px; border-radius:9999px; background:var(--line2); color:var(--t3);
       align-items:center; justify-content:center; font-size:10px; font-weight:700; margin-right:6px; flex-shrink:0; }
     .step-done .step-num { background:#059669; color:#fff; }
+    /* A chosen file or folder: green outline, check first, long names end in "…" */
+    .btn.step-done, .btn.step-done:hover:not(:disabled) { justify-content:flex-start; min-width:0; overflow:hidden; border-color:#3f9e6e; color:#4ade80; }
+    html.light .btn.step-done, html.light .btn.step-done:hover:not(:disabled) { color:#047857; }
+    .step-done .step-num { flex:none; }
+    .btn.is-opening { opacity:.6; cursor:progress; }
+    .pick-name { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; line-height:2; }
     .pulse-hint { animation: pulseHint 1.6s ease-in-out infinite; }
     @keyframes pulseHint { 0%,100% { box-shadow: 0 0 0 0 rgba(99,102,241,.55); } 50% { box-shadow: 0 0 0 7px rgba(99,102,241,0); } }
-    #segment-list > div { animation: itemIn .25s ease-out; }
     #segment-list input[type=number]::-webkit-inner-spin-button, #segment-list input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     #segment-list input[type=number] { -moz-appearance: textfield; }
     #segment-list .drop-before { box-shadow: 0 -2px 0 0 #6366f1; }
@@ -230,7 +240,7 @@
     #confirm-ov { position:fixed; inset:0; z-index:10000; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.5); }
     #confirm-ov.open { display:flex; }
     #confirm-box { width:min(380px, calc(100vw - 32px)); padding:20px; border-radius:16px; background:var(--s1); border:1px solid var(--line2); box-shadow:0 24px 60px rgba(0,0,0,.4); }
-    #confirm-msg { color:var(--t1); font-size:14px; line-height:20px; margin-bottom:16px; }
+    #confirm-msg { white-space:pre-line; overflow-wrap:anywhere; color:var(--t1); font-size:14px; line-height:20px; margin-bottom:16px; }
     #confirm-box .row { display:flex; gap:8px; justify-content:flex-end; }
     #img-ov { position:fixed; inset:0; z-index:10000; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.5); }
     #img-ov.open { display:flex; }
@@ -512,24 +522,24 @@
         
         <div class="grid grid-cols-3 gap-2">
           <input type="file" id="input-audio" accept="audio/*" class="hidden" onchange="onFileChosen('audio')">
-          <button onclick="document.getElementById('input-audio').click()" id="btn-audio-choose" class="btn min-w-0 justify-start overflow-hidden">
+          <button onclick="chooseFile('audio')" id="btn-audio-choose" class="btn min-w-0 justify-start overflow-hidden">
             <span class="step-num">1</span>Audio (.mp3)
           </button>
 
           <input type="file" id="input-excel" accept=".xlsx,.xls" class="hidden" onchange="onFileChosen('excel')">
-          <button onclick="document.getElementById('input-excel').click()" id="btn-excel-choose" class="btn min-w-0 justify-start overflow-hidden">
+          <button onclick="chooseFile('excel')" id="btn-excel-choose" class="btn min-w-0 justify-start overflow-hidden">
             <span class="step-num">2</span>Excel (.xlsx)
           </button>
 
           <input type="file" id="input-logo" accept="image/*" class="hidden" onchange="onFileChosen('logo')">
-          <button onclick="document.getElementById('input-logo').click()" id="btn-logo-choose" class="btn min-w-0 justify-start overflow-hidden">
+          <button onclick="chooseFile('logo')" id="btn-logo-choose" class="btn min-w-0 justify-start overflow-hidden">
             <span class="step-num">3</span>Logo (optional)
           </button>
         </div>
 
         <div class="flex items-center gap-2">
           <input type="file" id="input-folder" webkitdirectory directory multiple class="hidden" onchange="uploadImageFolder()">
-          <button onclick="document.getElementById('input-folder').click()" id="btn-folder-choose" class="btn min-w-0 justify-start overflow-hidden flex-1">
+          <button onclick="chooseFolder()" id="btn-folder-choose" class="btn min-w-0 justify-start overflow-hidden flex-1">
             <span class="step-num">4</span>Images Folder
           </button>
 
@@ -579,7 +589,7 @@
         <button id="btn-render" disabled title="Load Excel + audio first" onclick="startRender()" class="btn btn-primary btn-lg flex-1">
           Render Video
         </button>
-        <button id="btn-download" onclick="downloadVideo()" class="btn btn-primary btn-lg hidden">
+        <button id="btn-download" disabled onclick="downloadVideo()" class="btn btn-primary btn-lg">
           Download Video
         </button>
       </div>
@@ -843,23 +853,12 @@
         updateModelChip(data.model);
         document.getElementById('progress-bar').style.width = `${data.pct}%`;
         document.getElementById('progress-text').innerText = `${data.pct}% - ${data.msg}`;
-        const renderBtn = document.getElementById('btn-render');
-        if (renderBtn) {
-          renderBtn.dataset.busy = data.is_rendering ? '1' : '';
-          renderBtn.disabled = data.is_rendering || !(rows && rows.length);
-          renderBtn.classList.toggle('opacity-60', data.is_rendering);
-          renderBtn.classList.toggle('cursor-not-allowed', data.is_rendering);
-          renderBtn.innerText = data.is_rendering ? data.msg : 'Render Video';
-          if (!data.is_rendering && renderBtn.dataset.wasRendering) { toast('Video ready — click Download.', 'success'); }
-          renderBtn.dataset.wasRendering = data.is_rendering ? '1' : '';
-        }
-        const dlBtn = document.getElementById('btn-download');
-        if (dlBtn) {
-          if (data.pct === 100 && !data.is_rendering && data.has_video) {
-            dlBtn.classList.remove('hidden');
-          } else if (data.is_rendering) {
-            dlBtn.classList.add('hidden');
-          }
+        const wasRendering = serverStatus.is_rendering;
+        serverStatus = data;
+        updateRenderButtons();
+        if (wasRendering && !data.is_rendering) {
+          if (data.has_video) toast('Video ready — click Download Video.', 'success');
+          else toast(data.msg || 'Render failed.', 'error');
         }
       } catch (err) {
         console.warn('Status polling failed:', err.message);
@@ -957,48 +956,122 @@
       if (rows.length > 0) selectSegment(currentIndex, false);
     }
 
+    function showPicked(btn, label) {
+      btn.innerHTML = '<span class="step-num">✓</span><span class="pick-name"></span>';
+      btn.querySelector('.pick-name').textContent = label;
+      btn.title = label;
+      btn.classList.add('step-done');
+    }
+
+    // The desktop file picker adds files without asking, so ask here, as a web browser does for a folder.
+    async function askUpload(message) {
+      const yes = document.getElementById('confirm-yes');
+      yes.classList.replace('btn-danger', 'btn-primary');
+      try { return await askConfirm(message, 'Upload'); }
+      finally { yes.classList.replace('btn-primary', 'btn-danger'); }
+    }
+
+    // Open the macOS file window limited to the button's file types, as a web browser does.
+    let pickingFile = false;
+    async function chooseFile(type) {
+      const input = document.getElementById(`input-${type}`);
+      if (!window.APP_TOKEN) { input.click(); return; }
+      if (pickingFile) return;
+      pickingFile = true;
+      const btn = document.getElementById(`btn-${type}-choose`);
+      btn.classList.add('is-opening');
+      try {
+        const res = await fetch(`${API_BASE}/api/pick_file?kind=${type}`, { method: 'POST', headers: { 'X-App-Token': window.APP_TOKEN } });
+        if (res.status === 204) return;   // cancelled: keep the earlier choice
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `status ${res.status}`);
+        const blob = await res.blob();
+        const picked = new DataTransfer();
+        picked.items.add(new File([blob], decodeURIComponent(res.headers.get('X-File-Name')), { type: blob.type }));
+        input.files = picked.files;
+        onFileChosen(type);
+      } catch (err) {
+        toast('Could not open the file: ' + err.message, 'error');
+      } finally {
+        pickingFile = false;
+        btn.classList.remove('is-opening');
+      }
+    }
+
     function onFileChosen(type) {
       const input = document.getElementById(`input-${type}`);
       const btn = document.getElementById(`btn-${type}-choose`);
       if (input.files[0]) {
-        btn.innerHTML = `<span class="step-num">✓</span>${input.files[0].name.replace(/</g,'&lt;')}`;
-        btn.classList.add('border-emerald-600', 'text-emerald-400', 'step-done');
+        if (type === 'excel' && !/\.(xlsx|xls)$/i.test(input.files[0].name)) {
+          input.value = '';
+          toast('Choose an Excel file (.xlsx or .xls).', 'error');
+        } else showPicked(btn, input.files[0].name);
       }
       updateReadyState();
     }
 
-    async function uploadImageFolder() {
-      const folderInput = document.getElementById('input-folder');
-      const files = folderInput.files;
-      if (!files || files.length === 0) return;
+    const isPicture = (f) => /\.(jpe?g|png|webp)$/i.test(f.name) && !f.name.startsWith('.');
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const askFolder = (folder, images, skipped) => askUpload(`Upload ${plural(images, 'image')} to Dhamma Studio?\n\nFrom the folder “${folder}”.${skipped ? ` ${plural(skipped, 'other file')} will not be uploaded.` : ''} Only upload files you trust.`);
 
+    // Shows the result of loading a picture folder.
+    async function sendFolder(label, request) {
       const btn = document.getElementById('btn-folder-choose');
       const previousLabel = btn.innerHTML;
-      btn.innerText = `Uploading ${files.length} images...`;
-
-      const formData = new FormData();
-      for (let i = 0; i < files.length; i++) {
-        formData.append('files', files[i]);
-      }
-
-      const res = await fetch(API_BASE + '/api/upload_images_folder', { method: 'POST', body: formData });
-      const data = await res.json();
-      folderInput.value = '';   // lets the same folder be picked again
+      btn.innerText = label;
+      let data;
+      try { data = await (await request()).json(); }
+      catch (err) { data = { success: false, error: 'Could not load images: ' + err.message }; }
       if (!data.success) {
         btn.innerHTML = previousLabel;   // the earlier folder is still the active one
         toast(data.error || 'Could not load images', 'error');
-      } else {
-        btn.innerText = `${data.count} Images Ready`;
-        btn.classList.add('border-emerald-600', 'text-emerald-400');
-        
-        if (data.rows && data.rows.length > 0) {
-          rows = data.rows;
-          renderTimeline();
-          selectSegment(currentIndex, false);
-        } else if (rows.length > 0) {
-          await triggerImageMatching();
-        }
+        return;
       }
+      showPicked(btn, `${data.count} Images Ready`);
+      if (data.rows && data.rows.length > 0) {
+        rows = data.rows;
+        renderTimeline();
+        selectSegment(currentIndex, false);
+      } else if (rows.length > 0) {
+        await triggerImageMatching();
+      }
+    }
+
+    // Desktop app: a macOS window where only folders can be chosen.
+    async function chooseFolder() {
+      if (!window.APP_TOKEN) { document.getElementById('input-folder').click(); return; }
+      if (pickingFile) return;
+      pickingFile = true;
+      const btn = document.getElementById('btn-folder-choose');
+      btn.classList.add('is-opening');
+      const call = (path) => fetch(API_BASE + path, { method: 'POST', headers: { 'X-App-Token': window.APP_TOKEN } });
+      try {
+        const res = await call('/api/pick_folder');
+        if (res.status === 204) return;   // cancelled
+        const found = await res.json();
+        if (!found.success) { toast(found.error || 'Could not open the folder window.', 'error'); return; }
+        if (!(await askFolder(found.name, found.images, found.skipped))) return;
+        await sendFolder(`Uploading ${plural(found.images, 'image')}...`, () => call('/api/import_folder'));
+      } catch (err) {
+        toast('Could not load the folder: ' + err.message, 'error');
+      } finally {
+        pickingFile = false;
+        btn.classList.remove('is-opening');
+      }
+    }
+
+    async function uploadImageFolder() {
+      const folderInput = document.getElementById('input-folder');
+      const all = Array.from(folderInput.files || []);
+      if (!all.length) return;
+      const files = all.filter(isPicture);
+      const folder = (all[0].webkitRelativePath || '').split('/')[0] || 'the selected folder';
+      if (!files.length) toast('No JPG, PNG or WebP images in that folder.', 'error');
+      else if (await askFolder(folder, files.length, all.length - files.length)) {
+        const formData = new FormData();
+        files.forEach(f => formData.append('files', f));
+        await sendFolder(`Uploading ${plural(files.length, 'image')}...`, () => fetch(API_BASE + '/api/upload_images_folder', { method: 'POST', body: formData }));
+      }
+      folderInput.value = '';   // lets the same folder be picked again
     }
 
     async function triggerImageMatching() {
@@ -1058,6 +1131,7 @@
         const data = await res.json();
         if (data.success) {
           rows = data.rows;
+          renderedSig = null;
           audioElem.src = API_BASE + data.audio_url;
           document.getElementById('segment-count').innerText = `${rows.length} segments`;
 
@@ -1184,7 +1258,8 @@
     let segmentOnlyEnd = null;   // when set, audio pauses at this time (per-block play)
 
     const r1 = (n) => Math.round(n * 100) / 100;
-    const plainCaption = (c) => (c || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+    const plainCaption = (c) => (c || '').replace(/<div><br\s*\/?><\/div>/gi, '\n').replace(/<div[^>]*>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
     async function persistRows() {
       if (typeof markDirty === 'function') markDirty();
@@ -1334,7 +1409,7 @@
       const second = JSON.parse(JSON.stringify(r));
       const first = r;
       // The language being edited is split exactly where the cursor is.
-      const html = (v) => v.replace(/\n/g, '<br>');
+      const html = (v) => escHtml(v).replace(/\n/g, '<br>');
       // Every other language (and the Myanmar original) is split at the matching spot.
       const tr1 = {}, tr2 = {};
       const num = leadingNumeral(b);   // e.g. the second half starts with "1." / "၁။"
@@ -1377,6 +1452,26 @@
       selectSegment(currentIndex, false);
     }
 
+    // Typing in a block's text box on the right updates that segment at once:
+    // the list, the preview and what Render Video uses.
+    function editSegmentText(idx, text) {
+      const r = rows[idx]; if (!r) return;
+      const content = wrapSeg(escHtml(text.replace(/\n+$/, '')).replace(/\n/g, '<br>'), r);
+      stashCaption(r, currentLang(), content);
+      if (idx === currentIndex) {
+        window.clearTimeout(window.__captionFadeTimer);
+        window.__captionSwapPending = false;
+        canvasTextEl.classList.remove('caption-fade-out');
+        canvasTextEl.innerHTML = content;
+        adjustFontSettings();
+        requestAnimationFrame(fitSegBoxes);
+      }
+      const title = document.querySelector(`#segment-list [data-idx="${idx}"] .font-mm`);
+      if (title) title.textContent = plainCaption(content).replace(/\n/g, ' ');
+      markDirty();
+      saveImgSoon();
+    }
+
     function renderTimeline() {
       const container = document.getElementById('segment-list');
       container.innerHTML = "";
@@ -1409,8 +1504,8 @@
             <textarea class="split-text w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded px-2 py-2.5 text-[13px] text-slate-200 resize-y" style="font-family:'NamKhone',sans-serif; line-height:2; min-height:96px" rows="4"></textarea>
             <div class="flex items-center gap-2">
               <button class="split-do whitespace-nowrap bg-indigo-600 hover:bg-indigo-500 rounded px-2.5 py-1 text-[11px] text-white transition-colors">Split at cursor</button>
-              <button class="split-cancel whitespace-nowrap text-[11px] text-slate-400 hover:text-slate-200 transition-colors">Cancel</button>
-              <span class="text-[10px] text-slate-500">Cuts at the playhead if inside</span>
+              <button class="split-cancel whitespace-nowrap text-[11px] text-slate-400 hover:text-slate-200 transition-colors">Done</button>
+              <span class="text-[10px] text-slate-500">Edits save as you type. Split cuts at the playhead if inside.</span>
             </div>
           </div>` : ''}
         `;
@@ -1422,7 +1517,8 @@
         item.querySelector('.seg-split').onclick = (e) => {
           e.stopPropagation();
           splitOpenIdx = splitOpenIdx === idx ? -1 : idx;
-          renderTimeline();
+          if (splitOpenIdx === idx && idx !== currentIndex) clickSegment(idx);
+          else renderTimeline();
         };
 
         item.querySelectorAll('[data-which]').forEach(group => {
@@ -1444,6 +1540,16 @@
           const ta = item.querySelector('.split-text');
           ta.value = plainCaption(r.caption);
           ta.onkeydown = (e) => e.stopPropagation();
+          ta.oninput = () => editSegmentText(idx, ta.value);
+          ta.onfocus = () => {
+            pausePlayback();
+            if (idx === currentIndex) return;
+            // Show the segment being typed in, then give the text box its focus back.
+            requestAnimationFrame(() => {
+              clickSegment(idx);
+              document.querySelector(`#segment-list [data-idx="${idx}"] .split-text`)?.focus();
+            });
+          };
           item.querySelector('.split-do').onclick = () => splitSegment(idx, ta);
           item.querySelector('.split-cancel').onclick = () => { splitOpenIdx = -1; renderTimeline(); };
         }
@@ -1511,13 +1617,15 @@
         canvasTextEl.classList.remove('caption-fade-in');
         canvasTextEl.classList.add('caption-fade-out');
         window.clearTimeout(window.__captionFadeTimer);
+        window.__captionSwapPending = true;
         window.__captionFadeTimer = window.setTimeout(() => {
+          window.__captionSwapPending = false;
           canvasTextEl.innerHTML = r.caption || "";
           adjustFontSettings();
           requestAnimationFrame(fitSegBoxes);
           canvasTextEl.classList.remove('caption-fade-out');
           canvasTextEl.classList.add('caption-fade-in');
-        }, 260);
+        }, 70);
       }
 
       if (tooltipEl) {
@@ -1568,7 +1676,8 @@
     }
 
     function syncCanvasToMemory() {
-      if (!rows[currentIndex]) return;
+      // During the fade the preview still shows the previous segment: don't copy it into this one.
+      if (!rows[currentIndex] || window.__captionSwapPending) return;
       const content = canvasTextEl.innerHTML;
       // Keep manual edits (including deleted punctuation) in the client rows, for this language.
       stashCaption(rows[currentIndex], currentLang(), content);
@@ -1622,17 +1731,50 @@
       }
     };
 
+    // ---- Render / Download button states ----
+    let renderedSig = null;      // what the finished (or running) render was made from
+    let renderStarting = false;
+    let serverStatus = { is_rendering: false, has_video: false, pct: 0 };
+
+    // Everything that changes the exported video. Inline style attributes are ignored:
+    // the browser rewrites them when it re-measures the preview.
+    function renderSignature() {
+      const segs = rows.map(r => {
+        const { caption, index, duration, original_text, translations, target_lang, ...rest } = r;
+        return [String(caption || '').replace(/\sstyle="[^"]*"/g, '').replace(/<br\s*\/?>/gi, '\n').trim(), rest];
+      });
+      const { index, ...settings } = collectDraftSettings();
+      return JSON.stringify([segs, settings, prefs.transDur, prefs.titleZoom]);
+    }
+
+    function updateRenderButtons() {
+      const rb = document.getElementById('btn-render'), dl = document.getElementById('btn-download');
+      if (!rb || !dl) return;
+      const has = rows.length > 0;
+      const busy = renderStarting || serverStatus.is_rendering;
+      const ready = !busy && has && serverStatus.has_video && renderedSig !== null && renderSignature() === renderedSig;
+
+      rb.dataset.busy = busy ? '1' : '';
+      rb.disabled = busy || !has;
+      rb.classList.toggle('opacity-60', busy);
+      rb.classList.toggle('cursor-not-allowed', busy);
+      const label = busy ? (renderStarting ? 'Starting render...' : serverStatus.msg || 'Starting render...') : 'Render Video';
+      if (rb.textContent.trim() !== label) rb.textContent = label;
+
+      dl.disabled = !ready || dl.dataset.saving === '1';
+      dl.title = ready ? '' : 'Render the video to enable download';
+    }
+    ['input', 'change', 'click', 'keyup', 'pointerup'].forEach(ev => document.addEventListener(ev, () => requestAnimationFrame(updateRenderButtons)));
+
     async function startRender() {
       const renderBtn = document.getElementById('btn-render');
       if (renderBtn?.disabled) return;
-      const dlBtn = document.getElementById('btn-download');
-      if (dlBtn) dlBtn.classList.add('hidden');
-      if (renderBtn) {
-        renderBtn.disabled = true;
-        renderBtn.innerText = 'Starting render...';
-      }
 
       syncCanvasToMemory();
+      const signature = renderSignature();
+      renderedSig = null;
+      renderStarting = true;
+      updateRenderButtons();
 
       const qualityVal = document.getElementById('select-quality')?.value || "720p";
       const formData = new FormData();
@@ -1656,20 +1798,25 @@
       formData.append('logo_size', logoPos.size / 100);
       formData.append('rows_json', JSON.stringify(rows));
 
-      const res = await fetch(API_BASE + '/api/start_render', { method: 'POST', body: formData });
-      const data = await res.json();
-      if (!data.success) {
-        if (renderBtn) {
-          renderBtn.disabled = false;
-          renderBtn.innerText = 'Render Video';
-        }
-        toast(data.error || 'Render failed to start', 'error');
-      } else {
-        toast('Rendering started…', 'info');
+      try {
+        const res = await fetch(API_BASE + '/api/start_render', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.success) {
+          renderedSig = signature;
+          serverStatus = { is_rendering: true, has_video: false, pct: 0 };
+          toast('Rendering started…', 'info');
+        } else toast(data.error || 'Render failed to start', 'error');
+      } catch (err) {
+        toast('Render failed to start: ' + err.message, 'error');
+      } finally {
+        renderStarting = false;
+        updateRenderButtons();
       }
     }
 
     async function downloadVideo() {
+      updateRenderButtons();
+      if (document.getElementById('btn-download').disabled) return;
       // Browser: normal download. Desktop app: the webview can't download
       // (navigating to the file replaces the UI and kills the heartbeat),
       // so the backend saves the file via a native dialog instead.
@@ -1684,6 +1831,7 @@
         return;
       }
       const btn = document.getElementById('btn-download');
+      btn.dataset.saving = '1';
       btn.disabled = true;
       try {
         const res = await fetch(base + '/api/save_video', { method: 'POST' });
@@ -1693,7 +1841,8 @@
       } catch (err) {
         toast('Save failed: ' + err.message, 'error');
       } finally {
-        btn.disabled = false;
+        btn.dataset.saving = '';
+        updateRenderButtons();
       }
     }
 
@@ -2063,6 +2212,7 @@
         if (!data.success) { toast(data.error || 'Could not open the draft.', 'error'); return; }
         closeDrafts();
         rows = data.rows || [];
+        renderedSig = null;
         updateLanguageDropdown(data.languages);
         audioElem.src = DAPI + data.audio_url + '?d=' + encodeURIComponent(data.id);
         const logoEl = document.getElementById('logo-preview');

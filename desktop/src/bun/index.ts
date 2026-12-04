@@ -4,6 +4,8 @@ import { join, resolve } from "node:path";
 
 const DEV_SERVER_URL = "http://localhost:5173";
 const IS_WIN = process.platform === "win32";
+// Shared only by the backend and the app window (see /api/pick_file).
+const APP_TOKEN = crypto.randomUUID();
 
 // ---------------------------------------------------------------------------
 // Python backend (sidecar)
@@ -14,6 +16,7 @@ function spawnBackend(): Bun.Subprocess<"ignore", "pipe", "inherit"> {
 	const env = {
 		...process.env,
 		DHAMMA_NO_BROWSER: "1",
+		DHAMMA_APP_TOKEN: APP_TOKEN,
 	};
 	const bundled = join(
 		PATHS.RESOURCES_FOLDER,
@@ -106,7 +109,7 @@ await waitForBackend(apiBase);
 // UI (Vite build bundled as views://, or the Vite dev server for HMR)
 // ---------------------------------------------------------------------------
 async function getMainViewUrl(): Promise<string> {
-	const query = `?api=${encodeURIComponent(apiBase)}`;
+	const query = `?api=${encodeURIComponent(apiBase)}${IS_WIN ? "" : `&token=${APP_TOKEN}`}`;
 	const channel = await Updater.localInfo.channel();
 	if (channel === "dev") {
 		try {
