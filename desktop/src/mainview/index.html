@@ -59,15 +59,17 @@
     .font-mm { font-family: 'NamKhone', sans-serif; }
     .text-stroke {
       text-shadow:
-        -2px -2px 0 #000,
-         2px -2px 0 #000,
-        -2px  2px 0 #000,
-         2px  2px 0 #000,
-        -3px 0 0 #000,
-         3px 0 0 #000,
-         0 -3px 0 #000,
-         0  3px 0 #000;
+        -.06em -.06em 0 #000,
+         .06em -.06em 0 #000,
+        -.06em  .06em 0 #000,
+         .06em  .06em 0 #000,
+        -.08em 0 0 #000,
+         .08em 0 0 #000,
+         0 -.08em 0 #000,
+         0  .08em 0 #000;
     }
+    /* Box border follows the text size, as in the exported video (older drafts saved 2px) */
+    #canvas-text [data-style="box"] { border-width: .08em !important; }
     .viewport-landscape { width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16/9; }
     .viewport-mobile { height: min(100cqh, 100cqw * 16 / 9); aspect-ratio: 9/16; }
     ::-webkit-scrollbar { width: 6px; }
@@ -120,13 +122,14 @@
     button:disabled { cursor: not-allowed; }
 
     /* Toasts */
-    #toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 99999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-    .toast { pointer-events: auto; max-width: 340px; padding: 10px 14px; border-radius: 10px; font-size: 12px; color: #fff;
+    /* Top centre, below the header: never covers Render / Download or the header buttons */
+    #toast-stack { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); z-index: 99999; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+    .toast { pointer-events: none; max-width: min(520px, 100%); overflow-wrap: anywhere; text-align: center; padding: 10px 16px; border-radius: 10px; font-size: 12px; color: #fff;
       background: #1e293b; border: 1px solid #334155; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: toastIn .25s ease-out; }
     .toast.error { background: #7f1d1d; border-color: #b91c1c; }
     .toast.success { background: #064e3b; border-color: #059669; }
-    .toast.out { opacity: 0; transform: translateX(20px); transition: all .25s; }
-    @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+    .toast.out { opacity: 0; transform: translateY(-8px); transition: all .25s; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
     /* Step badges */
     .step-num { display:inline-flex; width:16px; height:16px; border-radius:9999px; background:var(--line2); color:var(--t3);
@@ -424,12 +427,12 @@
             <p class="text-xs">Add audio + Excel, then press <b class="text-indigo-300">Load &amp; Auto-Match</b></p>
           </div>
 
-          <div id="text-block" class="relative z-30 group flex flex-col items-center justify-center w-full px-6">
+          <div id="text-block" class="relative z-30 group flex flex-col items-center justify-center w-full">
             <button id="text-handle" type="button" title="Drag to move subtitle. Arrow keys nudge, double-click resets" aria-label="Move subtitle"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5 6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg>Move</button>
             <div id="canvas-text" 
                  contenteditable="true" 
                  oninput="syncCanvasToMemory()" 
-                 class="font-mm text-stroke text-center text-white leading-relaxed font-semibold tracking-wide drop-shadow-lg outline-none cursor-text select-text whitespace-pre-line w-[88%] max-w-[88%] mx-auto break-words">
+                 class="font-mm text-stroke text-center text-white leading-relaxed outline-none cursor-text select-text whitespace-pre-line w-[88%] max-w-[88%] mx-auto break-words">
               (Subtitle text will appear here)
             </div>
 
@@ -462,17 +465,18 @@
 
         <section class="insp-sec">
           <div class="insp-h">Type</div>
-          <div class="seg seg-sm" id="seg-font-scope" style="margin-bottom:8px"><button data-v="segment" aria-pressed="true" title="Size changes only the selected segment, e.g. a bigger title">This segment</button><button data-v="all" aria-pressed="false" title="Size changes every segment">All segments</button></div>
+          <div class="seg seg-sm" id="seg-font-scope" style="margin-bottom:8px"><button data-v="segment" aria-pressed="true" title="Size, spacing and dim change only the selected segment">This segment</button><button data-v="all" aria-pressed="false" title="Size, spacing and dim change every segment">All segments</button></div>
           <div class="insp-row">
-            <div class="fld"><label for="gen-font-size">Size</label><span class="stepper"><button type="button" data-st="gen-font-size" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-font-size" value="44" min="16" max="90" step="1" oninput="onFontSize()"><button type="button" data-st="gen-font-size" data-d="1" aria-label="Increase">+</button></span></div>
-            <div class="fld"><label for="gen-line-spacing">Line spacing</label><span class="stepper"><button type="button" data-st="gen-line-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-line-spacing" value="26" min="6" max="70" step="1" oninput="adjustFontSettings()"><button type="button" data-st="gen-line-spacing" data-d="1" aria-label="Increase">+</button></span></div>
-            <div class="fld"><label for="gen-letter-spacing">Letter spacing</label><span class="stepper"><button type="button" data-st="gen-letter-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-letter-spacing" value="0" min="-5" max="30" step="1" oninput="adjustFontSettings()"><button type="button" data-st="gen-letter-spacing" data-d="1" aria-label="Increase">+</button></span></div>
+            <div class="fld"><label for="gen-font-size">Size</label><span class="stepper"><button type="button" data-st="gen-font-size" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-font-size" value="44" min="16" max="90" step="1" oninput="onType(this.id, this.value)"><button type="button" data-st="gen-font-size" data-d="1" aria-label="Increase">+</button></span></div>
+            <div class="fld"><label for="gen-line-spacing">Line spacing</label><span class="stepper"><button type="button" data-st="gen-line-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-line-spacing" value="26" min="6" max="70" step="1" oninput="onType(this.id, this.value)"><button type="button" data-st="gen-line-spacing" data-d="1" aria-label="Increase">+</button></span></div>
+            <div class="fld"><label for="gen-letter-spacing">Letter spacing</label><span class="stepper"><button type="button" data-st="gen-letter-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-letter-spacing" value="0" min="-5" max="30" step="1" oninput="onType(this.id, this.value)"><button type="button" data-st="gen-letter-spacing" data-d="1" aria-label="Increase">+</button></span></div>
             <div class="fld"><label for="gen-opacity">Background dim</label><div class="flex items-center gap-2 h-7"><input type="range" id="gen-opacity" min="0" max="90" value="45" class="slider" aria-label="Background dim"><span class="stepper"><input type="number" id="gen-opacity-n" value="45" min="0" max="90" step="1" style="width:36px"></span><span class="stepper-unit">%</span></div></div>
           </div>
         </section>
 
         <section class="insp-sec">
           <div class="insp-h">Text alignment</div>
+          <div class="seg seg-sm" id="seg-align-scope" style="margin-bottom:8px"><button data-v="segment" aria-pressed="true" title="Alignment changes only the selected segment">This segment</button><button data-v="all" aria-pressed="false" title="Alignment changes every segment">All segments</button></div>
           <div class="insp-row">
             <div class="fld"><label>Horizontal</label><div class="seg seg-sm" id="seg-align-h"><button data-v="start" aria-pressed="false" title="Align to the start of the text area">Start</button><button data-v="center" aria-pressed="true" title="Center">Middle</button><button data-v="end" aria-pressed="false" title="Align to the end of the text area">End</button></div></div>
             <div class="fld"><label>Vertical</label><div class="seg seg-sm" id="seg-align-v"><button data-v="top" aria-pressed="false" title="Top of the frame">Top</button><button data-v="middle" aria-pressed="true" title="Middle">Middle</button><button data-v="bottom" aria-pressed="false" title="Bottom of the frame">Bottom</button></div></div>
@@ -856,10 +860,8 @@
         const wasRendering = serverStatus.is_rendering;
         serverStatus = data;
         updateRenderButtons();
-        if (wasRendering && !data.is_rendering) {
-          if (data.has_video) toast('Video ready — click Download Video.', 'success');
-          else toast(data.msg || 'Render failed.', 'error');
-        }
+        // Success needs no popup: the progress bar and Download button show it.
+        if (wasRendering && !data.is_rendering && !data.has_video) toast(data.msg || 'Render failed.', 'error');
       } catch (err) {
         console.warn('Status polling failed:', err.message);
       }
@@ -935,7 +937,7 @@
         viewport.className = "viewport-mobile relative overflow-hidden rounded-xl border border-slate-800 flex items-center justify-center bg-slate-950";
         btnMob.className = "px-3 py-1 rounded-md bg-indigo-600 font-medium text-white";
         btnLand.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white";
-        fontIn.value = 38; gFont = 38;
+        fontIn.value = 38; gType.font_size = 38;
 
         standardBg.classList.add('hidden');
         if (rows.length) { bgBlur.classList.remove('hidden'); centerBanner.classList.remove('hidden'); }
@@ -943,7 +945,7 @@
         viewport.className = "viewport-landscape relative overflow-hidden rounded-xl border border-slate-800 flex items-center justify-center bg-slate-950";
         btnLand.className = "px-3 py-1 rounded-md bg-indigo-600 font-medium text-white";
         btnMob.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white";
-        fontIn.value = 44; gFont = 44;
+        fontIn.value = 44; gType.font_size = 44;
 
         bgBlur.classList.add('hidden');
         centerBanner.classList.add('hidden');
@@ -1229,7 +1231,7 @@
       const span = document.createElement('span');
       span.setAttribute('data-style', 'outline');
       span.setAttribute('data-c', c);
-      span.style.textShadow = `-2px -2px 0 ${c}, 2px -2px 0 ${c}, -2px 2px 0 ${c}, 2px 2px 0 ${c}`;
+      span.style.textShadow = `-.08em -.08em 0 ${c}, .08em -.08em 0 ${c}, -.08em .08em 0 ${c}, .08em .08em 0 ${c}`;
       span.textContent = selection.toString();
       const range = selection.getRangeAt(0);
       range.deleteContents();
@@ -1488,7 +1490,7 @@
           <div class="flex items-center gap-2 p-2">
             <span class="drag-handle cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300 touch-none" title="Drag to reorder">${ICON.grip}</span>
             <div class="seg-caption flex-1 min-w-0 cursor-pointer">
-              <div class="font-mono text-[10px] text-slate-500 mb-0.5">#${idx + 1}${r.font_size != null ? ` · ${r.font_size} pt` : ''}</div>
+              <div class="font-mono text-[10px] text-slate-500 mb-0.5">#${idx + 1}${r.font_size != null ? ` · ${r.font_size} pt` : ''}${['line_spacing', 'letter_spacing', 'opacity', 'align_h', 'align_v'].some(k => r[k] != null) ? ' · custom' : ''}</div>
               <div class="truncate font-mm text-slate-200 leading-7"></div>
             </div>
             <button class="seg-play ${iconBtn} ${active && segmentOnlyEnd !== null && !audioElem.paused ? 'text-amber-400' : ''}" title="Play this segment">${ICON.play}</button>
@@ -1581,26 +1583,23 @@
       updateReadyState();
     }
 
+    // Size the caption from the preview's real width, on the same reference frame as the export
+    // (960 wide landscape, 540 wide vertical), so the video matches at any window size.
     function adjustFontSettings() {
-      const sz = parseInt(document.getElementById('gen-font-size').value) || 44;
-      const sp = parseInt(document.getElementById('gen-line-spacing').value) || 26;
-      const ls = parseFloat(document.getElementById('gen-letter-spacing')?.value) || 0;
-      const el = document.getElementById('canvas-text');
-
-      if (currentFormat === 'mobile') {
-        const previewSz = Math.max(12, Math.round(sz * 0.38));
-        const previewSp = Math.max(4, Math.round(sp * 0.38));
-        el.style.fontSize = `${previewSz}px`;
-        el.style.lineHeight = `${previewSz + previewSp}px`;
-        el.style.letterSpacing = `${ls * 0.38}px`;
-        el.style.maxWidth = '86%';
-      } else {
-        const previewSz = Math.max(14, Math.round(sz * 0.5));
-        const previewSp = Math.max(6, Math.round(sp * 0.5));
-        el.style.fontSize = `${previewSz}px`;
-        el.style.lineHeight = `${previewSz + previewSp}px`;
-        el.style.letterSpacing = `${ls * 0.5}px`;
-        el.style.maxWidth = '88%';
+      const num = (id, d) => { const v = parseFloat(document.getElementById(id)?.value); return Number.isFinite(v) ? v : d; };
+      const sz = num('gen-font-size', 44), sp = num('gen-line-spacing', 26), ls = num('gen-letter-spacing', 0);
+      const el = document.getElementById('canvas-text'), vp = document.getElementById('video-viewport');
+      const mobile = currentFormat === 'mobile';
+      const scale = vp.clientWidth / (mobile ? 540 : 960);
+      if (!scale) return;
+      el.style.width = el.style.maxWidth = mobile ? '86%' : '88%';
+      // Auto-fit: shrink type and spacing together until a long caption fits the frame.
+      for (let k = 1; ; k *= 0.94) {
+        el.style.fontSize = `${sz * scale * k}px`;
+        el.style.lineHeight = `${(sz + sp) * scale * k}px`;
+        el.style.letterSpacing = `${ls * scale * k}px`;
+        fitSegBoxes();
+        if (el.offsetHeight <= vp.clientHeight * 0.9 || sz * scale * k <= 4) break;
       }
     }
 
@@ -1610,7 +1609,7 @@
       renderTimeline();
       const r = rows[idx];
       if (typeof loadSegPos === 'function') loadSegPos();
-      if (typeof loadSegFont === 'function') loadSegFont();
+      if (typeof loadSegType === 'function') loadSegType();
 
       if (!isEditing) {
         // Gentle fade-out, content swap, then fade-in.
@@ -1681,7 +1680,7 @@
       const content = canvasTextEl.innerHTML;
       // Keep manual edits (including deleted punctuation) in the client rows, for this language.
       stashCaption(rows[currentIndex], currentLang(), content);
-      requestAnimationFrame(fitSegBoxes);
+      requestAnimationFrame(adjustFontSettings);
       
       const cleanTxt = content.replace(/<[^>]+>/g, '').replace(/\n/g, ' ');
       const listItems = document.querySelectorAll('#segment-list .font-mm');
@@ -1780,10 +1779,10 @@
       const formData = new FormData();
       formData.append('format', currentFormat);
       formData.append('quality', qualityVal);
-      formData.append('font_size', gFont);
-      formData.append('line_spacing', document.getElementById('gen-line-spacing').value);
-      formData.append('letter_spacing', document.getElementById('gen-letter-spacing').value);
-      formData.append('opacity', document.getElementById('gen-opacity').value);
+      formData.append('font_size', gType.font_size);
+      formData.append('line_spacing', gType.line_spacing);
+      formData.append('letter_spacing', gType.letter_spacing);
+      formData.append('opacity', gType.opacity);
       formData.append('transition', document.getElementById('select-transition')?.value || 'fade');
       formData.append('transition_dur', prefs.transDur);
       formData.append('title_zoom', prefs.titleZoom ? 'true' : 'false');
@@ -1791,8 +1790,8 @@
       formData.append('target_lang', document.getElementById('select-target-lang')?.value || '');
       formData.append('text_dx', gPos.dx);
       formData.append('text_dy', gPos.dy);
-      formData.append('text_align_h', textPos.h || 'center');
-      formData.append('text_align_v', textPos.v || 'middle');
+      formData.append('text_align_h', gAlign.h);
+      formData.append('text_align_v', gAlign.v);
       formData.append('logo_dx', logoPos.dx);
       formData.append('logo_dy', logoPos.dy);
       formData.append('logo_size', logoPos.size / 100);
@@ -1990,14 +1989,17 @@
     // ---- Per-segment vs all-segments text position ----
     let posScope = localStorage.getItem('dhamma.posScope') || 'segment';
     let gPos = { dx: textPos.dx || 0, dy: textPos.dy || 0 };
+    let gAlign = { h: textPos.h || 'center', v: textPos.v || 'middle' };
     function loadSegPos() {
       const r = rows[currentIndex];
       const own = r && r.text_dx != null && r.text_dy != null;
       textPos.dx = own ? r.text_dx : gPos.dx;
       textPos.dy = own ? r.text_dy : gPos.dy;
+      textPos.h = r?.align_h ?? gAlign.h;
+      textPos.v = r?.align_v ?? gAlign.v;
       applyTextPos();
     }
-    function savePos2() { try { localStorage.setItem('dhamma.textPos', JSON.stringify({ dx: gPos.dx, dy: gPos.dy, h: textPos.h, v: textPos.v })); } catch (e) {} clearTimeout(window.__posPersist); window.__posPersist = setTimeout(persistRows, 250); }
+    function savePos2() { try { localStorage.setItem('dhamma.textPos', JSON.stringify({ dx: gPos.dx, dy: gPos.dy, h: gAlign.h, v: gAlign.v })); } catch (e) {} clearTimeout(window.__posPersist); window.__posPersist = setTimeout(persistRows, 250); }
     function syncScopeUI() {
       document.querySelectorAll('#seg-pos-scope button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === posScope)));
     }
@@ -2010,7 +2012,7 @@
         gPos = { dx: textPos.dx, dy: textPos.dy };
         rows.forEach(r => { delete r.text_dx; delete r.text_dy; });
       }
-      try { localStorage.setItem('dhamma.textPos', JSON.stringify({ dx: gPos.dx, dy: gPos.dy, h: textPos.h, v: textPos.v })); } catch (e) {}
+      try { localStorage.setItem('dhamma.textPos', JSON.stringify({ dx: gPos.dx, dy: gPos.dy, h: gAlign.h, v: gAlign.v })); } catch (e) {}
       if (rows.length) { clearTimeout(window.__posPersist); window.__posPersist = setTimeout(persistRows, 250); }
     }
     function renderMeasure(snapX, snapY) {
@@ -2094,8 +2096,24 @@
       document.querySelectorAll('#seg-align-h button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (textPos.h || 'center'))));
       document.querySelectorAll('#seg-align-v button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (textPos.v || 'middle'))));
     }
-    document.querySelectorAll('#seg-align-h button').forEach(b => b.onclick = () => { textPos.h = b.dataset.v; savePos2(); applyTextPos(); });
-    document.querySelectorAll('#seg-align-v button').forEach(b => b.onclick = () => { textPos.v = b.dataset.v; savePos2(); applyTextPos(); });
+    let alignScope = localStorage.getItem('dhamma.alignScope') || 'segment';
+    function setAlign(axis, value) {
+      const key = 'align_' + axis, r = rows[currentIndex];
+      textPos[axis] = value;
+      if (alignScope === 'segment' && r) {
+        if (value === gAlign[axis]) delete r[key]; else r[key] = value;
+      } else {
+        gAlign[axis] = value;
+        rows.forEach(x => { delete x[key]; });
+      }
+      savePos2(); applyTextPos(); renderTimeline();
+    }
+    ['h', 'v'].forEach(axis => document.querySelectorAll(`#seg-align-${axis} button`).forEach(b => b.onclick = () => setAlign(axis, b.dataset.v)));
+    function syncAlignScopeUI() {
+      document.querySelectorAll('#seg-align-scope button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === alignScope)));
+    }
+    document.querySelectorAll('#seg-align-scope button').forEach(b => b.onclick = () => { alignScope = b.dataset.v; localStorage.setItem('dhamma.alignScope', alignScope); syncAlignScopeUI(); });
+    syncAlignScopeUI();
 
     function onPosField() {
       const [ow, oh] = outSize();
@@ -2110,28 +2128,40 @@
     buildGuides(); syncSettingsUI(); updateGuideVisibility(); applyTextPos();
 
 
-    // ---- Font size: this segment or all segments ----
+    // ---- Type (size, spacing, dim): this segment or all segments ----
+    // A segment stores a value only when it differs from the shared one.
     let fontScope = localStorage.getItem('dhamma.fontScope') || 'segment';
-    let gFont = 44;
-    function loadSegFont() {
-      const r = rows[currentIndex], inp = document.getElementById('gen-font-size');
-      inp.value = r && r.font_size != null ? r.font_size : gFont;
+    const TYPE_FIELDS = {
+      'gen-font-size': { key: 'font_size', min: 16, max: 90 },
+      'gen-line-spacing': { key: 'line_spacing', min: 6, max: 70 },
+      'gen-letter-spacing': { key: 'letter_spacing', min: -5, max: 30 },
+      'gen-opacity': { key: 'opacity', min: 0, max: 90 },
+    };
+    let gType = { font_size: 44, line_spacing: 26, letter_spacing: 0, opacity: 45 };
+    function loadSegType() {
+      const r = rows[currentIndex];
+      Object.entries(TYPE_FIELDS).forEach(([id, f]) => { document.getElementById(id).value = r?.[f.key] ?? gType[f.key]; });
+      syncDim('r');
       adjustFontSettings();
     }
-    function onFontSize() {
-      const inp = document.getElementById('gen-font-size');
-      const v = Math.max(16, Math.min(90, parseInt(inp.value) || gFont));
+    function onType(id, raw) {
+      const f = TYPE_FIELDS[id], n = parseFloat(raw);
       adjustFontSettings();
+      if (!Number.isFinite(n)) return;
+      const v = Math.max(f.min, Math.min(f.max, Math.round(n)));
       if (fontScope === 'segment' && rows[currentIndex]) {
-        if (v === gFont) delete rows[currentIndex].font_size; else rows[currentIndex].font_size = v;
+        if (v === gType[f.key]) delete rows[currentIndex][f.key]; else rows[currentIndex][f.key] = v;
       } else {
-        gFont = v;
-        rows.forEach(r => { delete r.font_size; });
+        gType[f.key] = v;
+        rows.forEach(r => { delete r[f.key]; });
       }
       requestAnimationFrame(fitSegBoxes);
       clearTimeout(window.__fontPersist);
       window.__fontPersist = setTimeout(() => { renderTimeline(); persistRows(); }, 300);
     }
+    // Registered after syncDim's own listeners, so the slider and number already agree.
+    dimRange.addEventListener('input', () => onType('gen-opacity', dimRange.value));
+    dimNum.addEventListener('input', () => onType('gen-opacity', dimRange.value));
     function syncFontScopeUI() {
       document.querySelectorAll('#seg-font-scope button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === fontScope)));
     }
@@ -2160,14 +2190,14 @@
       return {
         format: currentFormat,
         quality: document.getElementById('select-quality')?.value || '720p',
-        fontSize: gFont,
-        lineSpacing: Number(document.getElementById('gen-line-spacing').value) || 26,
-        letterSpacing: Number(document.getElementById('gen-letter-spacing').value) || 0,
-        opacity: Number(document.getElementById('gen-opacity').value) || 0,
+        fontSize: gType.font_size,
+        lineSpacing: gType.line_spacing,
+        letterSpacing: gType.letter_spacing,
+        opacity: gType.opacity,
         transition: animSel.value,
         bgm: document.getElementById('check-enable-bgm').checked,
         targetLang: document.getElementById('select-target-lang')?.value || '',
-        text: { dx: gPos.dx, dy: gPos.dy, h: textPos.h || 'center', v: textPos.v || 'middle' },
+        text: { dx: gPos.dx, dy: gPos.dy, h: gAlign.h, v: gAlign.v },
         logo: { dx: logoPos.dx, dy: logoPos.dy, size: logoPos.size },
         index: currentIndex,
       };
@@ -2176,14 +2206,16 @@
       st = st || {};
       if (st.format === 'mobile' || st.format === 'landscape') await switchVideoFormat(st.format);
       const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
-      if (st.fontSize) gFont = Number(st.fontSize);
-      set('gen-line-spacing', st.lineSpacing); set('gen-letter-spacing', st.letterSpacing);
-      if (st.opacity != null) { set('gen-opacity', st.opacity); set('gen-opacity-n', st.opacity); adjustDimmer(st.opacity); }
+      if (st.fontSize) gType.font_size = Number(st.fontSize);
+      if (st.lineSpacing != null) gType.line_spacing = Number(st.lineSpacing);
+      if (st.letterSpacing != null) gType.letter_spacing = Number(st.letterSpacing);
+      if (st.opacity != null) gType.opacity = Number(st.opacity);
+      loadSegType();
       set('select-quality', st.quality);
       if (st.transition) { animSel.value = st.transition; syncAnimTiles(); }
       if (st.bgm != null) { document.getElementById('check-enable-bgm').checked = !!st.bgm; document.getElementById('sw-bgm').setAttribute('aria-checked', String(!!st.bgm)); }
       if (st.targetLang) set('select-target-lang', st.targetLang);
-      if (st.text) { gPos = { dx: st.text.dx || 0, dy: st.text.dy || 0 }; textPos.h = st.text.h; textPos.v = st.text.v; syncAlignUI(); }
+      if (st.text) { gPos = { dx: st.text.dx || 0, dy: st.text.dy || 0 }; gAlign = { h: st.text.h || 'center', v: st.text.v || 'middle' }; loadSegPos(); }
       if (st.logo) { logoPos = Object.assign({ dx: 0, dy: 0, size: 8 }, st.logo); saveLogoPos(); applyLogoPos(); }
     }
     async function saveDraft(asNew = false) {
@@ -2328,7 +2360,7 @@
       if (!st) return '';
       if (st.kind === 'box') return `<span data-seg="1" data-style="box" data-bg="${st.bg}" data-bc="${st.bc}" style="background-color:${st.bg};border:2px solid ${st.bc};padding:.04em .38em;border-radius:.28em;display:inline-block;box-sizing:border-box;text-align:inherit;max-width:100%;width:max-content;">`;
       const c = st.c;
-      return `<span data-seg="1" data-style="outline" data-c="${c}" style="text-shadow:-2px -2px 0 ${c}, 2px -2px 0 ${c}, -2px 2px 0 ${c}, 2px 2px 0 ${c};">`;
+      return `<span data-seg="1" data-style="outline" data-c="${c}" style="text-shadow:-.08em -.08em 0 ${c}, .08em -.08em 0 ${c}, -.08em .08em 0 ${c}, .08em .08em 0 ${c};">`;
     }
     // One box around ALL lines: shrink the box to the widest line (a wrapped inline-block would
     // otherwise stretch to the full width and leave the text off-centre).
@@ -2341,7 +2373,9 @@
       for (const rc of rg.getClientRects()) widest = Math.max(widest, rc.width);
       const cs = getComputedStyle(el);
       const extra = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
-      if (widest > 0) el.style.width = Math.ceil(widest + extra + 1) + 'px';
+      // Client rects include the title-zoom animation's scale; undo it to get layout pixels.
+      const zoom = el.getBoundingClientRect().width / el.offsetWidth || 1;
+      if (widest > 0) el.style.width = Math.ceil(widest / zoom + extra + 2) + 'px';
     }
     function wrapSeg(inner, row) { return row && row.seg_style ? segOpen(row.seg_style) + inner + '</span>' : inner; }
     function unwrapSeg(html) {
@@ -2424,7 +2458,8 @@
       rows.forEach(x => { x.img_zoom = r.img_zoom || 1; x.img_x = r.img_x ?? 0.5; x.img_y = r.img_y ?? 0.5; });
       persistRows(); toast('Image position applied to all segments.', 'success');
     };
-    new ResizeObserver(() => { applyImagePos(); fitSegBoxes(); }).observe(vpEl);
+    new ResizeObserver(() => { applyImagePos(); adjustFontSettings(); }).observe(vpEl);
+    document.fonts.ready.then(adjustFontSettings);
 
     window.addEventListener('keydown', (e) => {
       if (e.target.id === 'canvas-text' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.closest?.('dialog')) return;

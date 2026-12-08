@@ -1439,10 +1439,16 @@ def build_final_segment_frame(
     img_y=0.5,
     img_zoom=1.0,
     align_h="center",
-    align_v="middle"
+    align_v="middle",
+    text_layer=False
 ):
+    """Background plus caption. With text_layer=True, only the caption on a transparent canvas.
 
-    frame = _cached_base_frame(
+    The layout follows the CSS of the editor preview: equal line boxes of
+    font_size + line_spacing, and padding, border and outline relative to the font size.
+    """
+
+    frame = Image.new("RGBA", (width, height), (0, 0, 0, 0)) if text_layer else _cached_base_frame(
         bg_path,
         width,
         height,
@@ -1459,88 +1465,78 @@ def build_final_segment_frame(
 
     draw = ImageDraw.Draw(frame)
 
-    try:
-        font = load_caption_font(
-            font_path,
-            font_size
-        )
-
-    except Exception as exc:
-
-        warnings.warn(
-            f"Could not load caption font: {exc}"
-        )
-
-        font = ImageFont.load_default()
-
     max_text_width = int(
         width * (0.86 if is_mobile else 0.88)
     )
 
-    font_cache = {}
-
-    def font_for(text):
-
-        path = pick_font_path_for_text(text, lang_hint, font_path)
-
-        if path not in font_cache:
-            try:
-                font_cache[path] = load_caption_font(path, font_size)
-            except Exception:
-                font_cache[path] = font
-
-        return font_cache[path]
-
-    parsed_lines = wrap_caption_items(
-        parsed_lines,
-        draw,
-        font_for,
-        max_text_width,
-        letter_spacing
+    has_seg_box = any(
+        it.get("style") == "box" and it.get("seg")
+        for it in parsed_lines
     )
 
-    measured = []
-    total_text_height = 0
+    # Auto-fit: shrink type and spacing together until the caption fits the frame.
+    size = int(font_size)
+    shrink = 1.0
 
-    for item in parsed_lines:
+    while True:
 
-        txt = item["text"]
+        try:
+            font = load_caption_font(font_path, size)
 
-        bbox = draw.textbbox(
-            (0, 0),
-            txt,
-            font=item.get("font", font)
-        )
+        except Exception as exc:
+            warnings.warn(f"Could not load caption font: {exc}")
+            font = ImageFont.load_default()
 
-        w = spaced_text_width(
+        font_cache = {}
+
+        def font_for(text):
+
+            path = pick_font_path_for_text(text, lang_hint, font_path)
+
+            if path not in font_cache:
+                try:
+                    font_cache[path] = load_caption_font(path, size)
+                except Exception:
+                    font_cache[path] = font
+
+            return font_cache[path]
+
+        spacing = letter_spacing * shrink
+        line_h = size + int(round(line_spacing * shrink))
+        border = max(1, int(round(size * 0.08)))
+        stroke = max(1, int(round(size * 0.08)))
+        pad_x = int(round(size * 0.38))
+
+        # Space the whole-segment box takes inside the text area.
+        inset_x = pad_x + border if has_seg_box else 0
+        inset_y = int(round(size * 0.04)) + border if has_seg_box else 0
+
+        lines = wrap_caption_items(
+            parsed_lines,
             draw,
-            txt,
-            item.get("font", font),
-            letter_spacing
+            font_for,
+            max_text_width - 2 * inset_x,
+            spacing
         )
-        h = bbox[3] - bbox[1]
 
-        measured.append({
-            "item": item,
-            "w": w,
-            "h": h
-        })
+        block_h = len(lines) * line_h + 2 * inset_y
 
-        total_text_height += h + line_spacing
+        if block_h <= height * 0.9 or size <= 12:
+            break
 
-    if total_text_height > 0:
-        total_text_height -= line_spacing
+        size = max(12, int(size * 0.94))
+        shrink = size / float(font_size)
 
     margin_y = int(height * 0.06)
 
     if align_v == "top":
-        base_y = margin_y
+        block_y = margin_y
     elif align_v == "bottom":
-        base_y = height - margin_y - total_text_height
+        block_y = height - margin_y - block_h
     else:
-        base_y = (height - total_text_height) // 2
+        block_y = (height - block_h) // 2
 
-    curr_y = base_y + int(offset_y)
+    block_y += int(offset_y)
 
     region_left = (width - max_text_width) // 2
 
@@ -1548,149 +1544,83 @@ def build_final_segment_frame(
         """Left edge of a line: start / middle / end of the text area."""
 
         if align_h == "start":
-            return region_left + int(offset_x)
+            return region_left + inset_x + int(offset_x)
 
         if align_h == "end":
-            return region_left + max_text_width - line_w + int(offset_x)
+            return region_left + max_text_width - inset_x - line_w + int(offset_x)
 
         return ((width - line_w) // 2) + int(offset_x)
 
+    measured = [
+        (it, spaced_text_width(draw, it["text"], it.get("font", font), spacing))
+        for it in lines
+    ]
+
     # A whole-segment box is ONE rectangle around every line of the caption.
-    seg_rect = None
-    seg_fill = seg_edge = None
-    scan_y = curr_y
-    pad_x = int(font_size * 0.38)
-    pad_y = int(font_size * 0.16)
+    seg_items = [
+        (it, w) for it, w in measured
+        if it.get("style") == "box" and it.get("seg")
+    ]
 
-    for m in measured:
-
-        it = m["item"]
-
-        if it.get("style") == "box" and it.get("seg"):
-
-            x0 = line_x(m["w"])
-
-            r = [
-                x0 - pad_x,
-                scan_y - pad_y,
-                x0 + m["w"] + pad_x,
-                scan_y + m["h"] + pad_y
-            ]
-
-            seg_rect = (
-                r if seg_rect is None
-                else [
-                    min(seg_rect[0], r[0]),
-                    min(seg_rect[1], r[1]),
-                    max(seg_rect[2], r[2]),
-                    max(seg_rect[3], r[3])
-                ]
-            )
-
-            seg_fill = it.get("bg", "#8c4e12")
-            seg_edge = it.get("bc", "#ffffff")
-
-        scan_y += m["h"] + line_spacing
-
-    if seg_rect:
+    if seg_items:
 
         draw.rounded_rectangle(
-            seg_rect,
-            radius=12,
-            fill=seg_fill,
-            outline=seg_edge,
-            width=3
+            [
+                min(line_x(w) for _, w in seg_items) - inset_x,
+                block_y,
+                max(line_x(w) + w for _, w in seg_items) + inset_x,
+                block_y + block_h
+            ],
+            radius=int(round(size * 0.28)),
+            fill=seg_items[0][0].get("bg", "#8c4e12"),
+            outline=seg_items[0][0].get("bc", "#ffffff"),
+            width=border
         )
 
-    for measured_item in measured:
+    for index, (item, w) in enumerate(measured):
 
-        item = measured_item["item"]
-
-        txt = item["text"]
-        w = measured_item["w"]
-        h = measured_item["h"]
+        item_font = item.get("font", font)
+        ascent, descent = item_font.getmetrics()
 
         curr_x = line_x(w)
+        # Centre the font's ascent + descent in the line box, as a browser does.
+        curr_y = block_y + inset_y + index * line_h + (line_h - ascent - descent) // 2
 
-        style = item.get(
-            "style",
-            "normal"
-        )
+        style = item.get("style", "normal")
 
-        if style == "box":
+        if style == "box" and not item.get("seg"):
 
-            bg_color = item.get(
-                "bg",
-                "#8c4e12"
-            )
+            pad_y = int(round(size * 0.16))
 
-            bc_color = item.get(
-                "bc",
-                "#ffffff"
-            )
-
-            if not item.get("seg"):
-
-                rect_box = [
+            draw.rounded_rectangle(
+                [
                     curr_x - pad_x,
                     curr_y - pad_y,
                     curr_x + w + pad_x,
-                    curr_y + h + pad_y
-                ]
-
-                draw.rounded_rectangle(
-                    rect_box,
-                    radius=10,
-                    fill=bg_color,
-                    outline=bc_color,
-                    width=3
-                )
-
-            draw_spaced(
-                draw,
-                (curr_x, curr_y),
-                txt,
-                letter_spacing,
-                font=item.get("font", font),
-                fill=(255, 255, 255, 255),
-                stroke_width=2,
-                stroke_fill=(0, 0, 0, 255)
+                    curr_y + ascent + descent + pad_y
+                ],
+                radius=int(round(size * 0.25)),
+                fill=item.get("bg", "#8c4e12"),
+                outline=item.get("bc", "#ffffff"),
+                width=border
             )
 
-        elif style == "outline":
-
-            outline_color = item.get(
-                "outline_color",
-                "#000000"
+        draw_spaced(
+            draw,
+            (curr_x, curr_y),
+            item["text"],
+            spacing,
+            font=item_font,
+            fill=(255, 255, 255, 255),
+            stroke_width=stroke,
+            stroke_fill=(
+                item.get("outline_color", "#000000")
+                if style == "outline"
+                else (0, 0, 0, 255)
             )
+        )
 
-            draw_spaced(
-                draw,
-                (curr_x, curr_y),
-                txt,
-                letter_spacing,
-                font=item.get("font", font),
-                fill=(255, 255, 255, 255),
-                stroke_width=3,
-                stroke_fill=outline_color
-            )
-
-        else:
-
-            draw_spaced(
-                draw,
-                (curr_x, curr_y),
-                txt,
-                letter_spacing,
-                font=item.get("font", font),
-                fill=(255, 255, 255, 255),
-                stroke_width=3,
-                stroke_fill=(0, 0, 0, 255)
-            )
-
-        curr_y += h + line_spacing
-
-    return frame.convert("RGB")
+    return frame if text_layer else frame.convert("RGB")
 
 
 # ============================================================
@@ -1734,35 +1664,6 @@ def get_resolution(
 # ============================================================
 
 TRANSITION_FPS = 25
-
-def _extract_text_layer(full, bare):
-    """Split the caption (text + box) out of a finished frame.
-
-    `bare` is the same frame without any caption. Returns (RGBA crop, centre_x,
-    centre_y) so the caption can be scaled on its own, or None if nothing differs.
-    """
-    from PIL import ImageChops
-
-    diff = ImageChops.difference(full.convert("RGB"), bare.convert("RGB"))
-    mask = diff.convert("L").point(lambda v: 255 if v > 3 else 0)
-    box = mask.getbbox()
-    if not box:
-        return None
-    pad = 6
-    box = (
-        max(0, box[0] - pad), max(0, box[1] - pad),
-        min(full.width, box[2] + pad), min(full.height, box[3] + pad),
-    )
-    # Soft alpha: strength follows how much each pixel changed, so anti-aliased
-    # glyph edges and a translucent box keep their look when scaled.
-    alpha = diff.convert("L").point(lambda v: min(255, v * 6))
-    alpha = alpha.filter(ImageFilter.MaxFilter(3))
-    layer = full.convert("RGBA")
-    layer.putalpha(alpha)
-    layer = layer.crop(box)
-    return layer, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-
-
 
 ANIM_PCT_START = 22
 ANIM_PCT_END = 92
@@ -2019,23 +1920,8 @@ def render_all_clips(
             )
         )
 
-        scale_ratio = (
-            height
-            / (1920 if is_mobile else 1080)
-        )
-
-        font_size = max(
-            18,
-            int(base_font_sz * scale_ratio)
-        )
-
-        line_spacing = max(
-            6,
-            int(
-                int(cfg.get("line_spacing", 26))
-                * scale_ratio
-            )
-        )
+        # Same reference frame as the editor preview, so both show the same proportions.
+        scale_ratio = width / (540 if is_mobile else 960)
 
         opacity = int(
             cfg.get("opacity", 45)
@@ -2117,15 +2003,25 @@ def render_all_clips(
                 except Exception:
                     return default
 
+            def _pick(key, allowed, default):
+                v = row.get(key)
+                return v if isinstance(v, str) and v in allowed else default
+
             plans.append({
                 "idx": idx,
+                # Per-segment type and alignment; each falls back to the shared setting.
+                "line_spacing": max(0, round(_num("line_spacing", float(cfg.get("line_spacing", 26))) * scale_ratio)),
+                "letter_spacing": _num("letter_spacing", float(cfg.get("letter_spacing", 0) or 0)) * scale_ratio,
+                "opacity": int(_num("opacity", opacity)),
+                "align_h": _pick("align_h", ("start", "center", "end"), str(cfg.get("text_align_h", "center"))),
+                "align_v": _pick("align_v", ("top", "middle", "bottom"), str(cfg.get("text_align_v", "middle"))),
                 "img_x": _num("img_x", 0.5),
                 "img_y": _num("img_y", 0.5),
                 "img_zoom": _num("img_zoom", 1.0),
                 "text_dx": _num("text_dx", float(cfg.get("text_dx", 0) or 0)),
                 "text_dy": _num("text_dy", float(cfg.get("text_dy", 0) or 0)),
                 # Per-segment size (e.g. a big opening title); falls back to the global size.
-                "font_size": max(18, int(_num("font_size", base_font_sz) * scale_ratio)),
+                "font_size": max(12, round(_num("font_size", base_font_sz) * scale_ratio)),
                 "source": source_p,
                 "title_zoom": bool(cfg.get("title_zoom", True)) and idx == 0 and transition != "none",
                 "dur": dur,
@@ -2140,52 +2036,54 @@ def render_all_clips(
 
         def build_scene(plan):
 
-            frame_img = build_final_segment_frame(
-                plan["source"],
-                width,
-                height,
-                plan["tokens"],
-                font_path,
-                plan["font_size"],
-                line_spacing,
-                opacity,
-                logo_path,
-                is_mobile=is_mobile,
-                offset_x=plan["text_dx"] * width,
-                offset_y=plan["text_dy"] * height,
-                logo_dx=float(cfg.get("logo_dx", 0) or 0),
-                logo_dy=float(cfg.get("logo_dy", 0) or 0),
-                logo_size=float(cfg.get("logo_size", 0.08) or 0.08),
-                lang_hint=target_lang,
-                letter_spacing=float(cfg.get("letter_spacing", 0) or 0) * scale_ratio,
-                img_x=plan["img_x"],
-                img_y=plan["img_y"],
-                img_zoom=plan["img_zoom"],
-                align_h=str(cfg.get("text_align_h", "center")),
-                align_v=str(cfg.get("text_align_v", "middle"))
-            )
+            def render(tokens, text_layer=False):
+
+                return build_final_segment_frame(
+                    plan["source"],
+                    width,
+                    height,
+                    tokens,
+                    font_path,
+                    plan["font_size"],
+                    plan["line_spacing"],
+                    plan["opacity"],
+                    logo_path,
+                    is_mobile=is_mobile,
+                    offset_x=plan["text_dx"] * width,
+                    offset_y=plan["text_dy"] * height,
+                    logo_dx=float(cfg.get("logo_dx", 0) or 0),
+                    logo_dy=float(cfg.get("logo_dy", 0) or 0),
+                    logo_size=float(cfg.get("logo_size", 0.08) or 0.08),
+                    lang_hint=target_lang,
+                    letter_spacing=plan["letter_spacing"],
+                    img_x=plan["img_x"],
+                    img_y=plan["img_y"],
+                    img_zoom=plan["img_zoom"],
+                    align_h=plan["align_h"],
+                    align_v=plan["align_v"],
+                    text_layer=text_layer
+                )
+
+            frame_img = None
 
             if plan["title_zoom"]:
                 try:
-                    bare = build_final_segment_frame(
-                        plan["source"], width, height, [], font_path, plan["font_size"],
-                        line_spacing, opacity, logo_path, is_mobile=is_mobile,
-                        logo_dx=float(cfg.get("logo_dx", 0) or 0),
-                        logo_dy=float(cfg.get("logo_dy", 0) or 0),
-                        logo_size=float(cfg.get("logo_size", 0.08) or 0.08),
-                        lang_hint=target_lang,
-                        img_x=plan["img_x"], img_y=plan["img_y"], img_zoom=plan["img_zoom"],
-                    )
-                    got = _extract_text_layer(frame_img, bare)
-                    if got:
-                        layer, cx, cy = got
+                    layer = render(plan["tokens"], text_layer=True)
+                    box = layer.getbbox()
+                    if box:
                         title_png = temp_dir / f"title_{plan['idx']}.png"
-                        layer.save(title_png)
-                        plan["title"] = {"file": title_png, "cx": cx, "cy": cy}
-                        bare.save(plan["seg_file"], "JPEG", quality=92)
-                        frame_img = None
+                        layer.crop(box).save(title_png)
+                        render([]).save(plan["seg_file"], "JPEG", quality=92)
+                        plan["title"] = {
+                            "file": title_png,
+                            "cx": (box[0] + box[2]) / 2,
+                            "cy": (box[1] + box[3]) / 2,
+                        }
                 except Exception as exc:
                     warnings.warn(f"Opening title zoom skipped: {exc}")
+
+            if "title" not in plan:
+                frame_img = render(plan["tokens"])
 
             if frame_img is not None:
                 frame_img.save(
