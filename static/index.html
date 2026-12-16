@@ -51,6 +51,16 @@
       src: url('/fonts/NamKhone%20Grand%20%282%29.ttf'), url('/fonts/NamKhone%20Grand.ttf'), url('/fonts/NamKhone Grand (2).ttf'), url('/fonts/NamKhone Grand.ttf');
     }
     .font-mm { font-family: 'NamKhone', sans-serif; }
+    #box-frame { position:absolute; border:1.5px solid #3b82f6; pointer-events:none; opacity:0; z-index:40; }
+    .group:hover #box-frame, .group:focus-within #box-frame, body.resizing-box #box-frame { opacity:1; }
+    .box-handle { position:absolute; width:11px; height:11px; margin:-6px 0 0 -6px; padding:0; border-radius:2px; background:#3b82f6; border:1.5px solid #fff; pointer-events:auto; touch-action:none; }
+    .box-handle[data-side^="t"] { top:0; } .box-handle[data-side^="b"] { top:100%; } .box-handle[data-side="l"], .box-handle[data-side="r"] { top:50%; }
+    .box-handle[data-side$="l"] { left:0; } .box-handle[data-side$="r"] { left:100%; } .box-handle[data-side="t"], .box-handle[data-side="b"] { left:50%; }
+    .box-handle[data-side="l"], .box-handle[data-side="r"] { cursor:ew-resize; }
+    .box-handle[data-side="t"], .box-handle[data-side="b"] { cursor:ns-resize; }
+    .box-handle[data-side="tl"], .box-handle[data-side="br"] { cursor:nwse-resize; }
+    .box-handle[data-side="tr"], .box-handle[data-side="bl"] { cursor:nesw-resize; }
+    #gen-bold[aria-pressed="true"] { background:#4f46e5; border-color:#6366f1; color:#fff; }
     .text-stroke {
       text-shadow:
         -.06em -.06em 0 #000,
@@ -342,7 +352,6 @@
     #viewport-empty .text-slate-200 { color: #e2e8f0 !important; }
     #viewport-empty, #viewport-empty .text-slate-400 { color: #94a3b8; }
     #viewport-empty .text-indigo-300 { color: #a5b4fc !important; }
-    #canvas-original-tooltip { background-color: rgba(2,6,23,.95) !important; color: #fcd34d !important; border-color: rgba(99,102,241,.6) !important; }
 </style>
 </head>
 <body class="bg-[#090d16] text-slate-100 flex flex-col h-screen overflow-hidden select-none">
@@ -419,6 +428,16 @@
 
           <div id="text-block" class="relative z-30 group flex flex-col items-center justify-center w-full">
             <button id="text-handle" type="button" title="Drag to move subtitle. Arrow keys nudge, double-click resets" aria-label="Move subtitle"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5 6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg>Move</button>
+            <div id="box-frame" hidden>
+              <button type="button" class="box-handle" data-side="tl" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, top left corner"></button>
+              <button type="button" class="box-handle" data-side="t" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, top edge"></button>
+              <button type="button" class="box-handle" data-side="tr" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, top right corner"></button>
+              <button type="button" class="box-handle" data-side="r" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, right edge"></button>
+              <button type="button" class="box-handle" data-side="br" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, bottom right corner"></button>
+              <button type="button" class="box-handle" data-side="b" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, bottom edge"></button>
+              <button type="button" class="box-handle" data-side="bl" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, bottom left corner"></button>
+              <button type="button" class="box-handle" data-side="l" title="Drag to resize. Double-click for automatic size" aria-label="Resize text box, left edge"></button>
+            </div>
             <div id="canvas-text" 
                  contenteditable="true" 
                  oninput="syncCanvasToMemory()" 
@@ -426,10 +445,6 @@
               (Subtitle text will appear here)
             </div>
 
-            <div id="canvas-original-tooltip" 
-                 class="absolute bottom-[-45px] opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none bg-slate-950/95 border border-indigo-500/60 text-amber-300 text-xs px-3.5 py-1.5 rounded-lg shadow-2xl max-w-[85%] truncate font-mm z-50">
-              Original: -
-            </div>
           </div>
 
         </div>
@@ -460,6 +475,7 @@
             <div class="fld"><label for="gen-font-size">Size</label><span class="stepper"><button type="button" data-st="gen-font-size" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-font-size" value="44" min="16" max="90" step="1" oninput="onType(this.id, this.value)"><button type="button" data-st="gen-font-size" data-d="1" aria-label="Increase">+</button></span></div>
             <div class="fld"><label for="gen-line-spacing">Line spacing</label><span class="stepper"><button type="button" data-st="gen-line-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-line-spacing" value="26" min="6" max="70" step="1" oninput="onType(this.id, this.value)"><button type="button" data-st="gen-line-spacing" data-d="1" aria-label="Increase">+</button></span></div>
             <div class="fld"><label for="gen-letter-spacing">Letter spacing</label><span class="stepper"><button type="button" data-st="gen-letter-spacing" data-d="-1" aria-label="Decrease">−</button><input type="number" id="gen-letter-spacing" value="0" min="-5" max="30" step="1" oninput="onType(this.id, this.value)"><button type="button" data-st="gen-letter-spacing" data-d="1" aria-label="Increase">+</button></span></div>
+            <div class="fld"><label for="gen-bold">Bold</label><button type="button" id="gen-bold" class="btn" value="0" aria-pressed="false" title="Bold text"><b>B</b></button></div>
             <div class="fld"><label for="gen-opacity">Background dim</label><div class="flex items-center gap-2 h-7"><input type="range" id="gen-opacity" min="0" max="90" value="45" class="slider" aria-label="Background dim"><span class="stepper"><input type="number" id="gen-opacity-n" value="45" min="0" max="90" step="1" style="width:36px"></span><span class="stepper-unit">%</span></div></div>
           </div>
         </section>
@@ -660,7 +676,6 @@
 
     const audioElem = document.getElementById('audio-elem');
     const canvasTextEl = document.getElementById('canvas-text');
-    const tooltipEl = document.getElementById('canvas-original-tooltip');
 
     function toast(msg, kind = 'info', ms = 3800) {
       let stack = document.getElementById('toast-stack');
@@ -1410,7 +1425,7 @@
           <div class="flex items-center gap-2 p-2">
             <span class="drag-handle cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300 touch-none" title="Drag to reorder">${ICON.grip}</span>
             <div class="seg-caption flex-1 min-w-0 cursor-pointer">
-              <div class="font-mono text-[10px] text-slate-500 mb-0.5">#${idx + 1}${r.font_size != null ? ` · ${r.font_size} pt` : ''}${['line_spacing', 'letter_spacing', 'opacity', 'align_h', 'align_v'].some(k => r[k] != null) ? ' · custom' : ''}</div>
+              <div class="font-mono text-[10px] text-slate-500 mb-0.5">#${idx + 1}${r.font_size != null ? ` · ${r.font_size} pt` : ''}${['line_spacing', 'letter_spacing', 'opacity', 'bold', 'box_w', 'box_h', 'align_h', 'align_v'].some(k => r[k] != null) ? ' · custom' : ''}</div>
               <div class="truncate font-mm text-slate-200 leading-7"></div>
             </div>
             <button class="seg-play ${iconBtn} ${active && segmentOnlyEnd !== null && !audioElem.paused ? 'text-amber-400' : ''}" title="Play this segment">${ICON.play}</button>
@@ -1505,6 +1520,43 @@
 
     // Size the caption from the preview's real width, on the same reference frame as the export
     // (960 wide landscape, 540 wide vertical), so the video matches at any window size.
+    // Text box size as fractions of the frame; empty or 0 means automatic.
+    var gBoxW = null, gBoxH = null;
+    function curBoxW() { return rows[currentIndex]?.box_w ?? gBoxW; }
+    function curBoxH() { return rows[currentIndex]?.box_h ?? gBoxH; }
+    const segBox = () => canvasTextEl.querySelector('[data-seg][data-style="box"]');
+    function clearBoxHeight() {
+      [canvasTextEl, segBox()].forEach(el => { if (el) el.style.paddingTop = el.style.paddingBottom = el === canvasTextEl ? '' : '.04em'; });
+    }
+    // A taller box keeps the text in its middle.
+    function applyBoxHeight() {
+      clearBoxHeight();
+      if (!curBoxH()) return;
+      const el = segBox() || canvasTextEl;
+      const extra = curBoxH() * document.getElementById('video-viewport').clientHeight - el.offsetHeight;
+      if (extra <= 0) return;
+      const pad = parseFloat(getComputedStyle(el).paddingTop) || 0;
+      el.style.paddingTop = el.style.paddingBottom = `${pad + extra / 2}px`;
+    }
+    // A moved or long caption stays inside the frame, as in the exported video. The saved position is not changed.
+    function keepTextInFrame() {
+      const block = document.getElementById('text-block');
+      block.style.translate = '';
+      const v = document.getElementById('video-viewport').getBoundingClientRect();
+      const top = block.getBoundingClientRect().top + canvasTextEl.offsetTop, bottom = top + canvasTextEl.offsetHeight, m = v.height * 0.04;
+      let fix = Math.min(0, v.bottom - m - bottom);
+      fix += Math.max(0, v.top + m - (top + fix));
+      if (fix) block.style.translate = `0 ${fix}px`;
+    }
+    function placeBoxHandles() {
+      keepTextInFrame();
+      const frame = document.getElementById('box-frame'), box = segBox();
+      const across = curBoxW() ? canvasTextEl.getBoundingClientRect() : box ? box.getBoundingClientRect() : textRect();
+      const down = box ? box.getBoundingClientRect() : canvasTextEl.getBoundingClientRect();
+      const b = document.getElementById('text-block').getBoundingClientRect();
+      frame.hidden = !rows.length;
+      Object.assign(frame.style, { left: `${across.left - b.left}px`, width: `${across.width}px`, top: `${down.top - b.top}px`, height: `${down.height}px` });
+    }
     function adjustFontSettings() {
       const num = (id, d) => { const v = parseFloat(document.getElementById(id)?.value); return Number.isFinite(v) ? v : d; };
       const sz = num('gen-font-size', 44), sp = num('gen-line-spacing', 26), ls = num('gen-letter-spacing', 0);
@@ -1512,15 +1564,20 @@
       const mobile = currentFormat === 'mobile';
       const scale = vp.clientWidth / (mobile ? 540 : 960);
       if (!scale) return;
-      el.style.width = el.style.maxWidth = mobile ? '86%' : '88%';
+      el.style.width = el.style.maxWidth = curBoxW() ? `${curBoxW() * 100}%` : mobile ? '86%' : '88%';
       // Auto-fit: shrink type and spacing together until a long caption fits the frame.
       for (let k = 1; ; k *= 0.94) {
         el.style.fontSize = `${sz * scale * k}px`;
+        el.style.fontWeight = num('gen-bold', 0) ? '700' : '';
         el.style.lineHeight = `${(sz + sp) * scale * k}px`;
         el.style.letterSpacing = `${ls * scale * k}px`;
-        fitSegBoxes();
-        if (el.offsetHeight <= vp.clientHeight * 0.9 || sz * scale * k <= 4) break;
+        clearBoxHeight();
+        fitSegBoxes('measure');
+        const natural = (curBoxH() && segBox()) || el;
+        if (natural.offsetHeight <= vp.clientHeight * (curBoxH() || 0.9) || sz * scale * k <= 4) break;
       }
+      applyBoxHeight();
+      placeBoxHandles();
     }
 
     function selectSegment(idx, triggerPlay = false) {
@@ -1547,9 +1604,6 @@
         }, 70);
       }
 
-      if (tooltipEl) {
-        tooltipEl.innerText = `Original: ${plainCaption(r.original_text) || '-'}`;
-      }
       
       if (audioElem.src && !isNaN(r.start_time)) {
         audioElem.currentTime = r.start_time;
@@ -1702,6 +1756,9 @@
       formData.append('line_spacing', gType.line_spacing);
       formData.append('letter_spacing', gType.letter_spacing);
       formData.append('opacity', gType.opacity);
+      formData.append('bold', gType.bold);
+      formData.append('box_w', gBoxW || 0);
+      formData.append('box_h', gBoxH || 0);
       formData.append('transition', document.getElementById('select-transition')?.value || 'fade');
       formData.append('transition_dur', prefs.transDur);
       formData.append('title_zoom', prefs.titleZoom ? 'true' : 'false');
@@ -1899,6 +1956,7 @@
       blockEl.style.alignSelf = av === 'top' ? 'flex-start' : av === 'bottom' ? 'flex-end' : 'center';
       blockEl.style.marginTop = av === 'top' ? (vp.height * 0.06) + 'px' : '0';
       blockEl.style.marginBottom = av === 'bottom' ? (vp.height * 0.06) + 'px' : '0';
+      keepTextInFrame();
       if (typeof syncAlignUI === 'function') syncAlignUI();
       const [ow, oh] = outSize();
       const ix = document.getElementById('pos-x'), iy = document.getElementById('pos-y');
@@ -2034,6 +2092,88 @@
     document.querySelectorAll('#seg-align-scope button').forEach(b => b.onclick = () => { alignScope = b.dataset.v; localStorage.setItem('dhamma.alignScope', alignScope); syncAlignScopeUI(); });
     syncAlignScopeUI();
 
+    // ---- Resize the text box by its handles (follows the Position "This / All" switch) ----
+    // Sides set the width, top and bottom the height, corners scale box and text together.
+    function setBox(values) {
+      const r = rows[currentIndex];
+      Object.entries(values).forEach(([key, v]) => {
+        const own = posScope === 'segment' && r;
+        if (key === 'font_size') {
+          if (own) { if (v === gType.font_size) delete r.font_size; else r.font_size = v; }
+          else { gType.font_size = v; rows.forEach(x => { delete x.font_size; }); }
+          return;
+        }
+        const shared = key === 'box_w' ? gBoxW : gBoxH;
+        if (own) { if (v) r[key] = v; else if (shared) r[key] = 0; else delete r[key]; return; }
+        if (key === 'box_w') gBoxW = v || null; else gBoxH = v || null;
+        rows.forEach(x => { delete x[key]; });
+      });
+      if ('font_size' in values) loadSegType(); else adjustFontSettings();
+    }
+    const limit = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 1000) / 1000;
+    // Measured from the box itself (layout pixels), so a zoom animation or a late frame cannot skew it.
+    const shownBox = () => {
+      const box = segBox(), el = box || canvasTextEl;
+      return { w: (box ? box.offsetWidth : textRect().width) / vpEl.clientWidth, h: el.offsetHeight / vpEl.clientHeight };
+    };
+    function resizeFrom(start, side, dx, dy) {
+      const sx = side.endsWith('l') ? -1 : side.endsWith('r') ? 1 : 0, sy = side.startsWith('t') ? -1 : side.startsWith('b') ? 1 : 0;
+      const vp = vpEl.getBoundingClientRect();
+      // The box stays centred, so opposite edges move together.
+      if (!sy) return setBox({ box_w: limit(start.w + 2 * sx * dx / vp.width, 0.2, 0.96) });
+      if (!sx) return setBox({ box_h: limit(start.h + 2 * sy * dy / vp.height, 0.08, 0.9) });
+      const halfW = start.w * vp.width / 2, halfH = start.h * vp.height / 2;
+      const grow = Math.max(0.1, 1 + (sx * dx * halfW + sy * dy * halfH) / (halfW * halfW + halfH * halfH));
+      const font = Math.max(16, Math.min(90, Math.round(start.font * grow))), k = font / start.font;
+      const values = { font_size: font, box_w: limit(start.w * k, 0.2, 0.96) };
+      if (start.hasH) values.box_h = limit(start.h * k, 0.08, 0.9);
+      setBox(values);
+    }
+    const boxStart = () => {
+      const shown = shownBox();
+      return { w: curBoxW() || shown.w, h: Math.max(curBoxH() || 0, shown.h), hasH: !!curBoxH(), font: rows[currentIndex]?.font_size ?? gType.font_size };
+    };
+    const keepBox = () => { renderTimeline(); persistRows(); };
+    document.querySelectorAll('.box-handle').forEach(h => {
+      const side = h.dataset.side;
+      let drag = null;
+      h.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        try { h.setPointerCapture(e.pointerId); } catch (err) {}
+        drag = { x: e.clientX, y: e.clientY, start: boxStart(), moved: false };
+        document.body.classList.add('resizing-box');
+      });
+      h.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+        drag.moved = true;
+        resizeFrom(drag.start, side, dx, dy);
+      });
+      const end = () => {
+        if (!drag) return;
+        const moved = drag.moved;
+        drag = null;
+        document.body.classList.remove('resizing-box');
+        if (moved) keepBox();
+      };
+      h.addEventListener('pointerup', end);
+      h.addEventListener('pointercancel', end);
+      h.addEventListener('dblclick', () => { setBox({ box_w: null, box_h: null }); keepBox(); });
+      h.addEventListener('keydown', (e) => {
+        const d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
+        if (!d) return;
+        e.preventDefault(); e.stopPropagation();
+        resizeFrom(boxStart(), side, d[0], d[1]);
+        keepBox();
+      });
+    });
+    canvasTextEl.addEventListener('input', () => requestAnimationFrame(placeBoxHandles));
+    new ResizeObserver(placeBoxHandles).observe(canvasTextEl);
+    new ResizeObserver(() => requestAnimationFrame(placeBoxHandles)).observe(vpEl);
+    // The opening title zoom scales the text; place the frame again once it ends.
+    canvasTextEl.addEventListener('animationend', placeBoxHandles);
+
     function onPosField() {
       const [ow, oh] = outSize();
       textPos.dx = (Number(document.getElementById('pos-x').value) || 0) / ow;
@@ -2055,12 +2195,24 @@
       'gen-line-spacing': { key: 'line_spacing', min: 6, max: 70 },
       'gen-letter-spacing': { key: 'letter_spacing', min: -5, max: 30 },
       'gen-opacity': { key: 'opacity', min: 0, max: 90 },
+      'gen-bold': { key: 'bold', min: 0, max: 1 },
     };
-    let gType = { font_size: 44, line_spacing: 26, letter_spacing: 0, opacity: 45 };
+    let gType = { font_size: 44, line_spacing: 26, letter_spacing: 0, opacity: 45, bold: 0 };
+    function syncBoldUI() {
+      const b = document.getElementById('gen-bold');
+      b.setAttribute('aria-pressed', String(b.value === '1'));
+    }
+    document.getElementById('gen-bold').onclick = (e) => {
+      const b = e.currentTarget;
+      b.value = b.value === '1' ? '0' : '1';
+      syncBoldUI();
+      onType(b.id, b.value);
+    };
     function loadSegType() {
       const r = rows[currentIndex];
       Object.entries(TYPE_FIELDS).forEach(([id, f]) => { document.getElementById(id).value = r?.[f.key] ?? gType[f.key]; });
       syncDim('r');
+      syncBoldUI();
       adjustFontSettings();
     }
     function onType(id, raw) {
@@ -2113,6 +2265,9 @@
         lineSpacing: gType.line_spacing,
         letterSpacing: gType.letter_spacing,
         opacity: gType.opacity,
+        bold: gType.bold,
+        boxW: gBoxW || 0,
+        boxH: gBoxH || 0,
         transition: animSel.value,
         bgm: document.getElementById('check-enable-bgm').checked,
         targetLang: document.getElementById('select-target-lang')?.value || '',
@@ -2129,6 +2284,9 @@
       if (st.lineSpacing != null) gType.line_spacing = Number(st.lineSpacing);
       if (st.letterSpacing != null) gType.letter_spacing = Number(st.letterSpacing);
       if (st.opacity != null) gType.opacity = Number(st.opacity);
+      gType.bold = Number(st.bold) ? 1 : 0;
+      gBoxW = Number(st.boxW) || null;
+      gBoxH = Number(st.boxH) || null;
       loadSegType();
       set('select-quality', st.quality);
       if (st.transition) { animSel.value = st.transition; syncAnimTiles(); }
@@ -2283,9 +2441,12 @@
     }
     // One box around ALL lines: shrink the box to the widest line (a wrapped inline-block would
     // otherwise stretch to the full width and leave the text off-centre).
-    function fitSegBoxes() {
+    function fitSegBoxes(mode) {
+      // Called after a style change too: restore the set height, then move the frame.
+      if (mode !== 'measure') requestAnimationFrame(() => { applyBoxHeight(); placeBoxHandles(); });
       const el = canvasTextEl.querySelector('[data-seg][data-style="box"]');
       if (!el) return;
+      if (curBoxW()) { el.style.width = '100%'; return; }
       el.style.width = 'max-content';
       const rg = document.createRange(); rg.selectNodeContents(el);
       let widest = 0;

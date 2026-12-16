@@ -409,7 +409,8 @@ def resolve_font_path(target_lang: str = "my"):
             Path("C:/Windows/Fonts/leelawad.ttf"),
         ]
 
-    elif lang in ["en", "vi", "es", "tl", "fr", "de"]:
+    # "en" is not listed: English uses the NamKhone Grand list below.
+    elif lang in ["vi", "es", "tl", "fr", "de"]:
 
         candidates = [
             Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
@@ -543,6 +544,21 @@ def _text_clusters(text):
             clusters.append(ch)
 
     return clusters
+
+
+def _break_units(text):
+    """Places a long word may break: between clusters, never before a Myanmar syllable final (asat)."""
+
+    units = []
+
+    for cluster in _text_clusters(text):
+
+        if units and "\u103a" in cluster:
+            units[-1] += cluster
+        else:
+            units.append(cluster)
+
+    return units
 
 
 def spaced_text_width(draw, text, font, letter_spacing):
@@ -1050,7 +1066,7 @@ def wrap_caption_items(
 
                         chunk = ""
 
-                        for char in word:
+                        for char in _break_units(word):
 
                             test = chunk + char
 
@@ -1077,7 +1093,7 @@ def wrap_caption_items(
         lines = []
         current = ""
 
-        for char in piece:
+        for char in _break_units(piece):
 
             candidate = current + char
 
@@ -1440,7 +1456,10 @@ def build_final_segment_frame(
     img_zoom=1.0,
     align_h="center",
     align_v="middle",
-    text_layer=False
+    text_layer=False,
+    bold=False,
+    box_w=0.0,
+    box_h=0.0
 ):
     """Background plus caption. With text_layer=True, only the caption on a transparent canvas.
 
@@ -1465,14 +1484,20 @@ def build_final_segment_frame(
 
     draw = ImageDraw.Draw(frame)
 
+    # A width set in the editor replaces the default text area.
+    box_w = max(0.2, min(0.96, box_w)) if box_w else 0
+
     max_text_width = int(
-        width * (0.86 if is_mobile else 0.88)
+        width * (box_w or (0.86 if is_mobile else 0.88))
     )
 
     has_seg_box = any(
         it.get("style") == "box" and it.get("seg")
         for it in parsed_lines
     )
+
+    # A height set in the editor: a taller box centres the text, a shorter one shrinks it.
+    box_h = max(0.08, min(0.9, box_h)) if box_h else 0
 
     # Auto-fit: shrink type and spacing together until the caption fits the frame.
     size = int(font_size)
@@ -1521,11 +1546,14 @@ def build_final_segment_frame(
 
         block_h = len(lines) * line_h + 2 * inset_y
 
-        if block_h <= height * 0.9 or size <= 12:
+        if block_h <= height * (box_h or 0.9) or size <= 12:
             break
 
         size = max(12, int(size * 0.94))
         shrink = size / float(font_size)
+
+    extra_h = max(0, int(round(height * box_h)) - block_h)
+    block_h += extra_h
 
     margin_y = int(height * 0.06)
 
@@ -1537,6 +1565,10 @@ def build_final_segment_frame(
         block_y = (height - block_h) // 2
 
     block_y += int(offset_y)
+
+    # A moved or long caption stays inside the frame.
+    safe = int(height * 0.04)
+    block_y = max(safe, min(block_y, height - safe - block_h))
 
     region_left = (width - max_text_width) // 2
 
@@ -1564,11 +1596,19 @@ def build_final_segment_frame(
 
     if seg_items:
 
+        # Hugs the widest line, unless the editor gave the box a width.
+        if box_w:
+            left = region_left + int(offset_x)
+            right = left + max_text_width
+        else:
+            left = min(line_x(w) for _, w in seg_items) - inset_x
+            right = max(line_x(w) + w for _, w in seg_items) + inset_x
+
         draw.rounded_rectangle(
             [
-                min(line_x(w) for _, w in seg_items) - inset_x,
+                left,
                 block_y,
-                max(line_x(w) + w for _, w in seg_items) + inset_x,
+                right,
                 block_y + block_h
             ],
             radius=int(round(size * 0.28)),
@@ -1577,6 +1617,9 @@ def build_final_segment_frame(
             width=border
         )
 
+    # Fonts such as NamKhone Grand have one weight only, so bold thickens the glyphs.
+    embolden = max(1, int(round(size * 0.022))) if bold else 0
+
     for index, (item, w) in enumerate(measured):
 
         item_font = item.get("font", font)
@@ -1584,7 +1627,7 @@ def build_final_segment_frame(
 
         curr_x = line_x(w)
         # Centre the font's ascent + descent in the line box, as a browser does.
-        curr_y = block_y + inset_y + index * line_h + (line_h - ascent - descent) // 2
+        curr_y = block_y + extra_h // 2 + inset_y + index * line_h + (line_h - ascent - descent) // 2
 
         style = item.get("style", "normal")
 
@@ -1612,13 +1655,26 @@ def build_final_segment_frame(
             spacing,
             font=item_font,
             fill=(255, 255, 255, 255),
-            stroke_width=stroke,
+            stroke_width=stroke + embolden,
             stroke_fill=(
                 item.get("outline_color", "#000000")
                 if style == "outline"
                 else (0, 0, 0, 255)
             )
         )
+
+        if embolden:
+            # Second pass in white widens the letters inside the outline.
+            draw_spaced(
+                draw,
+                (curr_x, curr_y),
+                item["text"],
+                spacing,
+                font=item_font,
+                fill=(255, 255, 255, 255),
+                stroke_width=embolden,
+                stroke_fill=(255, 255, 255, 255)
+            )
 
     return frame if text_layer else frame.convert("RGB")
 
@@ -2013,6 +2069,9 @@ def render_all_clips(
                 "line_spacing": max(0, round(_num("line_spacing", float(cfg.get("line_spacing", 26))) * scale_ratio)),
                 "letter_spacing": _num("letter_spacing", float(cfg.get("letter_spacing", 0) or 0)) * scale_ratio,
                 "opacity": int(_num("opacity", opacity)),
+                "bold": bool(_num("bold", float(cfg.get("bold", 0) or 0))),
+                "box_w": _num("box_w", float(cfg.get("box_w", 0) or 0)),
+                "box_h": _num("box_h", float(cfg.get("box_h", 0) or 0)),
                 "align_h": _pick("align_h", ("start", "center", "end"), str(cfg.get("text_align_h", "center"))),
                 "align_v": _pick("align_v", ("top", "middle", "bottom"), str(cfg.get("text_align_v", "middle"))),
                 "img_x": _num("img_x", 0.5),
@@ -2061,7 +2120,10 @@ def render_all_clips(
                     img_zoom=plan["img_zoom"],
                     align_h=plan["align_h"],
                     align_v=plan["align_v"],
-                    text_layer=text_layer
+                    text_layer=text_layer,
+                    bold=plan["bold"],
+                    box_w=plan["box_w"],
+                    box_h=plan["box_h"]
                 )
 
             frame_img = None
